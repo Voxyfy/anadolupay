@@ -2,7 +2,7 @@
 
 `voxyfy/anadolupay` üzerindeki tüm kayda değer değişiklikler bu dosyada tutulur.
 
-## Yayımlanmamış
+## v1.2.0 - 2026-12-19
 
 ### Yeni sürücü — Stripe
 
