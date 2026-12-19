@@ -25,15 +25,15 @@ use Voxyfy\AnadoluPay\Support\Money;
  *
  * Param, diğer sağlayıcıların aksine SOAP tabanlıdır.
  *
- * Protokol özeti:
+ * Protokol özeti.
  *   - Kimlik bilgileri her istekte `G` bloğunda taşınır
  *     (CLIENT_CODE / CLIENT_USERNAME / CLIENT_PASSWORD) ve ayrıca `GUID`.
- *   - Tutarlar virgüllü ondalıkla gönderilir ("19,90"); yalnızca iade/iptal
+ *   - Tutarlar virgüllü ondalıkla gönderilir ("19,90"). Yalnızca iade/iptal
  *     işlemlerinde nokta kullanılır.
- *   - İstek imzası (`Islem_Hash`): CLIENT_CODE + GUID + Taksit + Islem_Tutar +
+ *   - İstek imzası (`Islem_Hash`) CLIENT_CODE + GUID + Taksit + Islem_Tutar +
  *     Toplam_Tutar + Siparis_ID, ISO-8859-9'a çevrilip sha1 + base64.
  *   - 3D Secure adımında Param hazır bir HTML (`UCD_HTML`) döner.
- *   - Dönüş imzası: islemGUID + md + mdStatus + orderId + GUID → sha1 + base64.
+ *   - Dönüş imzası islemGUID + md + mdStatus + orderId + GUID → sha1 + base64.
  */
 class ParamGateway extends AbstractBankGateway implements SupportsCancellation, SupportsPreAuthorization, SupportsStatusQuery
 {
@@ -58,7 +58,7 @@ class ParamGateway extends AbstractBankGateway implements SupportsCancellation, 
         $response = $this->call($operation, $this->paymentRequest($data, $operation));
         $result = $this->result($response, $operation);
 
-        // 3D Pay: müşteri Param'ın döndüğü URL'e yönlendirilir.
+        // 3D Pay. Müşteri Param'ın döndüğü URL'e yönlendirilir.
         if ($operation === 'Pos_Odeme') {
             $url = (string) ($result['UCD_URL'] ?? '');
 
@@ -145,13 +145,13 @@ class ParamGateway extends AbstractBankGateway implements SupportsCancellation, 
     }
 
     /**
-     * Dönüş imzası: islemGUID + md + mdStatus + orderId + GUID.
+     * Dönüş imzası islemGUID + md + mdStatus + orderId + GUID.
      *
      * @param  array<string, mixed>  $payload
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['islemHash']);
@@ -264,11 +264,20 @@ class ParamGateway extends AbstractBankGateway implements SupportsCancellation, 
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
     {
+        $amount = $data->money();
+
+        if ($amount === null) {
+            throw new PaymentFailedException(
+                message: 'Param iade işlemi için tutar zorunludur.',
+                context: ['bank' => $this->config->bank, 'order_id' => $data->paymentId],
+            );
+        }
+
         $request = $this->accountData() + [
             '@xmlns' => self::NAMESPACE,
-            'Durum' => $data->money() !== null ? 'IADE' : 'IPTAL',
+            'Durum' => 'IADE',
             'Siparis_ID' => $data->paymentId,
-            'Tutar' => ($data->money() ?? Money::fromMinorUnits(0, $data->currency))->toDecimalString(),
+            'Tutar' => $amount->toDecimalString(),
         ];
 
         $response = $this->call('TP_Islem_Iptal_Iade_Kismi2', $request);
@@ -434,7 +443,7 @@ class ParamGateway extends AbstractBankGateway implements SupportsCancellation, 
             return StatusResponse::notFound($orderId, $response);
         }
 
-        // Param sonuçları bir tablo olarak döndürür; son satır geçerli durumdur.
+        // Param sonuçları bir tablo olarak döndürür. Son satır geçerli durumdur.
         $rows = $records['Temp'] ?? $records;
         $row = is_array($rows) && array_is_list($rows) ? (array) end($rows) : (array) $rows;
 
@@ -454,7 +463,7 @@ class ParamGateway extends AbstractBankGateway implements SupportsCancellation, 
     /**
      * Gün sonu öncesi işlem iptali.
      *
-     * Param iptal ve iadeyi aynı serviste yürütür; ayrım `Durum` alanındadır.
+     * Param iptal ve iadeyi aynı serviste yürütür. Ayrım `Durum` alanındadır.
      */
     public function cancel(RefundPaymentData $data): RefundResponse
     {

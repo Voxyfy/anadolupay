@@ -245,7 +245,7 @@ it('Garanti iadesi ref_ret_num olmadan çalışmaz', function () {
 /*
 | PosNet para birimi
 |
-| Yapı Kredi'nin test ortamına karşı ölçülmüş bir kusurun regresyonu:
+| Yapı Kredi'nin test ortamına karşı ölçülmüş bir kusurun regresyonu.
 | driver ISO sayısal kodu (949) gönderiyordu, PosNet ise kendi iki harfli
 | kısaltmasını bekliyor ve sayısal kod geldiğinde `E190 CurrencyCode hatalı`
 | döndürüyor.

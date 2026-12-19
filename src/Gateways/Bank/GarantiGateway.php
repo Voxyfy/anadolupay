@@ -19,6 +19,7 @@ use Voxyfy\AnadoluPay\DTO\RefundPaymentData;
 use Voxyfy\AnadoluPay\DTO\RefundResponse;
 use Voxyfy\AnadoluPay\DTO\StatusResponse;
 use Voxyfy\AnadoluPay\DTO\VerificationResponse;
+use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
 use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 use Voxyfy\AnadoluPay\Support\Bank\Currency;
 use Voxyfy\AnadoluPay\Support\Bank\OrderStatus;
@@ -27,9 +28,9 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Garanti BBVA Sanal POS (GVPS) Driver'ı
  *
- * Protokol özeti:
+ * Protokol özeti.
  *   - Tutarlar kuruş cinsinden tam sayı olarak gönderilir (1,99 TL => 199).
- *   - 3D form imzası: terminalid + orderid + txnamount + txncurrencycode +
+ *   - 3D form imzası. terminalid + orderid + txnamount + txncurrencycode +
  *     successurl + errorurl + txntype + txninstallmentcount + secretKey +
  *     securityData, aralarında ayraç olmadan birleştirilip sha512 (BÜYÜK HARF).
  *   - securityData = sha1(password + terminalId'nin 9 haneye sıfır dolgulusu),
@@ -44,14 +45,14 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     /** Garanti API sürümü. */
     protected const API_VERSION = '512';
 
-    /** Garanti tekrar frekansı kodları; günlük tekrar desteklenmez. */
+    /** Garanti tekrar frekansı kodları. Günlük tekrar desteklenmez. */
     protected const RECURRING_FREQUENCIES = [
         RecurringPlan::FREQUENCY_DAY => 'D',
         RecurringPlan::FREQUENCY_WEEK => 'W',
         RecurringPlan::FREQUENCY_MONTH => 'M',
     ];
 
-    /** MotoInd: N => e-ticaret işlemi, Y => mail order. */
+    /** MotoInd N => e-ticaret işlemi, Y => mail order. */
     protected const MOTO = 'N';
 
     /**
@@ -94,7 +95,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
         $inputs['secure3dhash'] = $this->create3dHash($inputs);
 
         // 3D_PAY'de provizyonu banka form post'undan tamamladığı için bayi
-        // kodu burada da gerekiyor. İmzadan sonra ekleniyor: create3dHash()
+        // kodu burada da gerekiyor. İmzadan sonra ekleniyor. create3dHash()
         // sabit bir alan listesi üzerinden hesaplanıyor.
         if (($subMerchantId = $this->subMerchantId()) !== null) {
             $inputs['submerchantid'] = $subMerchantId;
@@ -111,7 +112,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['hash']);
@@ -121,13 +122,31 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
             return false;
         }
 
+        // Zorunlu alan kümesi Garanti banka dönüş şemasına dayanır. Gerçek
+        // hashparams listesinde sipariş numarası `oid` adıyla yer alır.
+        $fields = $this->parseSignedFields(
+            $hashParams,
+            ':',
+            [['oid', 'orderid'], 'mdstatus', 'procreturncode'],
+            ['hash', 'hashparams'],
+        );
+
+        if ($fields === null) {
+            return false;
+        }
+
+        // İmza `oid` üzerinden hesaplanırken sürücü sipariş numarasını `orderid`
+        // alanından okur. İkisi birlikte gelip farklılaşırsa doğrulama reddedilir.
+        $oid = $this->pick($payload, ['oid']);
+        $orderId = $this->pick($payload, ['orderid']);
+
+        if ($oid !== null && $orderId !== null && $oid !== $orderId) {
+            return false;
+        }
+
         $values = '';
 
-        foreach (explode(':', $hashParams) as $field) {
-            if ($field === '') {
-                continue;
-            }
-
+        foreach ($fields as $field) {
             $values .= $this->pick($payload, [$field], '') ?? '';
         }
 
@@ -153,9 +172,48 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
      */
     protected function paymentModelOf(array $payload): string
     {
+        // İmzasız eklenmiş bir model alanıyla provizyonun atlanmasını önlemek için
+        // alan yalnızca imzalı listede yer alıyorsa dikkate alınır.
+        if (! $this->isFieldSigned($payload, 'hashparams', ':', 'secure3dsecuritylevel')) {
+            return CreatePaymentData::MODEL_3D_SECURE;
+        }
+
         return $this->pick($payload, ['secure3dsecuritylevel']) === '3D_PAY'
             ? CreatePaymentData::MODEL_3D_PAY
             : CreatePaymentData::MODEL_3D_SECURE;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function provisionFor(VerifyPaymentData $data): array
+    {
+        $payload = $data->payload;
+        $orderMoney = $this->resolveOrderMoney($data);
+
+        if ($orderMoney !== null) {
+            $expectedAmount = $this->formatAmount($orderMoney);
+            $this->assertOrderFieldMatches('txnamount', $expectedAmount, $this->pick($payload, ['txnamount']));
+            $payload['txnamount'] = $expectedAmount;
+        }
+
+        $orderCurrency = $data->order('currency');
+
+        if (is_string($orderCurrency) && $orderCurrency !== '') {
+            $expectedCurrency = Currency::numeric($orderCurrency);
+            $this->assertOrderFieldMatches('txncurrencycode', $expectedCurrency, $this->pick($payload, ['txncurrencycode']));
+            $payload['txncurrencycode'] = $expectedCurrency;
+        }
+
+        $orderInstallment = $data->order('installment');
+
+        if (is_int($orderInstallment) || (is_string($orderInstallment) && is_numeric($orderInstallment))) {
+            $expectedInstallment = $this->formatInstallment((int) $orderInstallment);
+            $this->assertOrderFieldMatches('txninstallmentcount', $expectedInstallment, $this->pick($payload, ['txninstallmentcount']));
+            $payload['txninstallmentcount'] = $expectedInstallment;
+        }
+
+        return $this->provision($payload);
     }
 
     /**
@@ -201,7 +259,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
      */
     protected function mapCallbackResponse(array $payload): VerificationResponse
     {
-        // 3D Pay: provizyon banka tarafında tamamlandı.
+        // 3D Pay. Provizyon banka tarafında tamamlandı.
         $approved = $this->pick($payload, ['procreturncode', 'response']) === self::SUCCESS_CODE
             || strtolower($this->pick($payload, ['response'], '') ?? '') === 'approved';
 
@@ -288,8 +346,8 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     /**
      * İade işlemi.
      *
-     * Garanti iadeyi orijinal işlemin `RetrefNum` değeriyle eşler; bu değeri
-     * `metadata['ref_ret_num']` ile geçin:
+     * Garanti iadeyi orijinal işlemin `RetrefNum` değeriyle eşler. Bu değeri
+     * `metadata['ref_ret_num']` ile geçin.
      *
      *     new RefundPaymentData('ORDER-1', 19.90, metadata: ['ref_ret_num' => '...'])
      */
@@ -307,7 +365,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     }
 
     /**
-     * İade ve iptal aynı istek şemasını paylaşır; yalnızca işlem tipi değişir.
+     * İade ve iptal aynı istek şemasını paylaşır. Yalnızca işlem tipi değişir.
      */
     protected function reversal(RefundPaymentData $data, string $txType): RefundResponse
     {
@@ -316,6 +374,17 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
         if (! is_string($refRetNum) || $refRetNum === '') {
             throw new PaymentFailedException(
                 message: "Garanti iade/iptal işlemi için metadata['ref_ret_num'] zorunludur.",
+                context: ['bank' => $this->config->bank, 'order_id' => $data->paymentId],
+            );
+        }
+
+        $amount = $data->money();
+
+        // İade işleminde tutar zorunludur. 1 kuruş varsayımı yalnızca iptal
+        // (void) dalında geçerlidir.
+        if ($txType === 'refund' && $amount === null) {
+            throw new PaymentFailedException(
+                message: 'Garanti iade işlemi için tutar zorunludur.',
                 context: ['bank' => $this->config->bank, 'order_id' => $data->paymentId],
             );
         }
@@ -329,8 +398,8 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
             'Transaction' => [
                 'Type' => $txType,
                 'InstallmentCnt' => '',
-                // Garanti iptal/iade isteklerinde tutar alanını sabit 1 kuruş bekler.
-                'Amount' => $this->formatAmount($data->money() ?? Money::fromMinorUnits(1, $data->currency)),
+                // Garanti iptal (void) isteklerinde tutar alanını sabit 1 kuruş bekler.
+                'Amount' => $this->formatAmount($amount ?? Money::fromMinorUnits(1, $data->currency)),
                 'CurrencyCode' => Currency::numeric($data->currency),
                 'CardholderPresentCode' => '0',
                 'MotoInd' => self::MOTO,
@@ -506,7 +575,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     }
 
     /**
-     * Bayi (alt üye işyeri) kodu; tanımlı değilse null.
+     * Bayi (alt üye işyeri) kodu. Tanımlı değilse null.
      */
     protected function subMerchantId(): ?string
     {
@@ -517,16 +586,16 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
 
     /**
      * Bayi terminallerinde Garanti her finansal istekte bayi kodunu zorunlu
-     * tutar; alan gitmezse işlem 0809 ("SubMerchantID alanında bayii kodunun
+     * tutar. Alan gitmezse işlem 0809 ("SubMerchantID alanında bayii kodunun
      * gönderilmesi zorunludur") ile reddedilir.
      *
      * Enjeksiyon tek noktadan, bütün XML isteklerinin geçtiği `postXml()`
-     * üzerinden yapılıyor: alan `createRequestHash()`'in okuduğu sabit listeye
+     * üzerinden yapılıyor. Alan `createRequestHash()`'in okuduğu sabit listeye
      * girmediği için imza hesaplandıktan sonra eklenmesi güvenli. Böylece
      * provizyon, postauth, iptal/iade ve sorgu istekleri tek yerden kapsanıyor.
      *
      * Düğümün yeri bankanın bayi tanımına göre değişebildiği için
-     * `sub_merchant_id_path` ile taşınabilir: nokta ile ayrılmış yol
+     * `sub_merchant_id_path` ile taşınabilir. Nokta ile ayrılmış yol
      * (örn. `Terminal.SubMerchantID`) alanı iç düğüme yazar.
      *
      * @param  array<string, mixed>  $request
@@ -561,7 +630,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     /**
      * Sipariş durumunu sorgular (`orderinq`).
      *
-     * Garanti sorgu isteğinde de tutar alanını zorunlu tutar; sabit
+     * Garanti sorgu isteğinde de tutar alanını zorunlu tutar. Sabit
      * 1 kuruş gönderilir ve yanıttaki gerçek tutar okunur.
      */
     public function status(string $orderId, array $context = []): StatusResponse
@@ -623,7 +692,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     }
 
     /**
-     * İşlem tipi: normal satış `sales`, ön provizyon `preauth`.
+     * İşlem tipi. Normal satış `sales`, ön provizyon `preauth`.
      */
     protected function txType(CreatePaymentData $data): string
     {
@@ -633,7 +702,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
     /**
      * Ön provizyonu kapatır (`postauth`).
      *
-     * Garanti kapamayı orijinal işlemin `RetrefNum` değeriyle eşler;
+     * Garanti kapamayı orijinal işlemin `RetrefNum` değeriyle eşler.
      * `metadata['ref_ret_num']` zorunludur.
      */
     public function capture(CapturePaymentData $data): PaymentResponse
@@ -690,7 +759,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
                 'Type' => 'bininq',
                 'Amount' => $this->formatAmount(Money::fromMinorUnits(1)),
                 'BINInq' => [
-                    // A: tüm gruplar, A: tüm kart tipleri
+                    // A tüm gruplar, A tüm kart tipleri
                     'Group' => 'A',
                     'CardType' => 'A',
                     'BINNum' => $bin,
@@ -777,7 +846,7 @@ class GarantiGateway extends AbstractBankGateway implements SupportsBinQuery, Su
             'TotalPaymentNum' => (string) $plan->paymentCount,
             'FrequencyType' => $plan->frequencyCode(self::RECURRING_FREQUENCIES),
             'FrequencyInterval' => (string) $plan->interval,
-            // R: sabit tutarlı, G: değişken tutarlı
+            // R sabit tutarlı, G değişken tutarlı
             'Type' => 'R',
             'StartDate' => $plan->startDate?->format('Ymd') ?? '',
         ];

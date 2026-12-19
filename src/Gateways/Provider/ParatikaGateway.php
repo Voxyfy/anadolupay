@@ -27,18 +27,18 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Paratika (Payten / Asseco) Driver'ı
  *
- * Paratika form-encoded POST ile çalışır ve **istek imzası kullanmaz**;
- * kimlik doğrulama her isteğe eklenen üç alandır (`MERCHANT`,
+ * Paratika form-encoded POST ile çalışır ve **istek imzası kullanmaz**.
+ * Kimlik doğrulama her isteğe eklenen üç alandır (`MERCHANT`,
  * `MERCHANTUSER`, `MERCHANTPASSWORD`). İmza yalnızca 3D dönüşünde vardır.
  *
- * Akış her modelde bir **oturum anahtarıyla** başlar:
+ * Akış her modelde bir **oturum anahtarıyla** başlar.
  *
  *   1. `ACTION=SESSIONTOKEN` ile sepet ve müşteri bilgisi bildirilir,
  *      karşılığında `sessionToken` alınır.
- *   2. Ödeme modeline göre:
- *      - `3d_pay`  → tarayıcı `post/sale3d/{token}` adresine POST eder;
+ *   2. Ödeme modeline göre.
+ *      - `3d_pay`  → tarayıcı `post/sale3d/{token}` adresine POST eder.
  *                    Paratika hem 3D doğrulamayı hem satışı yapar.
- *      - `3d`      → tarayıcı `post/auth3d/{token}` adresine POST eder;
+ *      - `3d`      → tarayıcı `post/auth3d/{token}` adresine POST eder.
  *                    yalnızca 3D doğrulama yapılır, satış dönüşte
  *                    `ACTION=SALE` ile aynı oturum üzerinden tamamlanır.
  *      - `3d_host` → müşteri Paratika'nın ödeme sayfasına yönlendirilir.
@@ -47,7 +47,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * **Dönüş imzasında iki alan gelir ve biri tuzaktır:** `SD_SHA512`
  * dokümanda "Deprecated / Legacy - Do not use!" olarak işaretlidir ama
  * örnek yanıtlarda önce göründüğü için yaygın biçimde yanlışlıkla
- * kullanılıyor. Bu driver güncel olanı, `sdSha512`'yi doğrular:
+ * kullanılıyor. Bu driver güncel olanı, `sdSha512`'yi doğrular.
  *
  *     sdSha512 = sha512_hex( merchantPaymentId|customerId|sessionToken
  *                            |responseCode|random|secretKey )
@@ -55,9 +55,9 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Tutarlar ondalık, para birimi ISO alfabetik koddur (`TRY`). Başarı
  * kodu `responseCode = "00"`tır.
  *
- * Kaynak: https://docs.paratika.com.tr ve
- * https://entegrasyon.paratika.com.tr/paratika/api/v2/doc — ikisi de
- * herkese açıktır. Resmî örnek kod: github.com/PaytenASEE/paratika-samples
+ * Kaynak https://docs.paratika.com.tr ve
+ * https://entegrasyon.paratika.com.tr/paratika/api/v2/doc. İkisi de
+ * herkese açıktır. Resmî örnek kod github.com/PaytenASEE/paratika-samples
  */
 class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, SupportsCancellation, SupportsInstallmentQuery, SupportsOrderHistory, SupportsPreAuthorization, SupportsStatusQuery
 {
@@ -78,7 +78,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
 
         $sessionToken = $this->createSession($data);
 
-        // 3D Host: kart bilgisi de dâhil her şeyi Paratika toplar.
+        // 3D Host. Kart bilgisi de dâhil her şeyi Paratika toplar.
         if ($data->paymentModel === CreatePaymentData::MODEL_3D_HOST) {
             return new PaymentResponse(
                 success: true,
@@ -95,7 +95,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
             paymentId: $data->orderId,
             raw: ['session_token' => $sessionToken],
             formAction: $this->tokenUrl(
-                // 3D Pay tek adımda satışı da tamamlar; klasik 3D yalnızca
+                // 3D Pay tek adımda satışı da tamamlar. Klasik 3D yalnızca
                 // kimlik doğrular, satış dönüşte yapılır.
                 $data->paymentModel === CreatePaymentData::MODEL_3D_PAY ? 'gateway_3d' : 'gateway_3d_auth',
                 $sessionToken,
@@ -161,7 +161,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
     /**
      * Sepet satırları.
      *
-     * Paratika JSON taşıyan alanları **URL kodlanmış** bekler; form
+     * Paratika JSON taşıyan alanları **URL kodlanmış** bekler. Form
      * gövdesi zaten kodlandığı için değer iki kez kodlanmış olur. Bu,
      * resmî Java örneğindeki davranıştır (`ParatikaUtil`) ve `EXTRA`
      * alanının dokümantasyonunda açıkça belirtilir.
@@ -171,8 +171,8 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
         $items = $data->metadata['items'] ?? null;
 
         if (! is_array($items) || $items === []) {
-            // Satır bildirilmediyse siparişin tamamı tek satır sayılır;
-            // satırların toplamı AMOUNT ile eşleşmek zorundadır.
+            // Satır bildirilmediyse siparişin tamamı tek satır sayılır.
+            // Satırların toplamı AMOUNT ile eşleşmek zorundadır.
             $items = [[
                 'productCode' => $data->orderId,
                 'name' => (string) ($data->metadata['description'] ?? $data->orderId),
@@ -258,15 +258,15 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
     }
 
     /**
-     * Klasik 3D modelinde satış dönüşte ayrıca yapılır; 3D Pay ve
-     * 3D Host modellerinde Paratika satışı kendisi tamamlar.
+     * `auth3DToken` yokluğu tek başına 3D Pay kanıtı değildir (alan imzasızdır).
+     * Model sipariş bağlamında (`order['payment_model']`) belirtilmemişse
+     * güvenli varsayım klasik 3D'dir ve satış provizyonuna gidilir.
      *
      * @param  array<string, mixed>  $payload
      */
     protected function requiresProvision(array $payload): bool
     {
-        // `auth3DToken` yalnızca ayrık 3D doğrulama akışında döner.
-        return $this->pick($payload, ['auth3DToken']) !== null;
+        return true;
     }
 
     /**
@@ -332,7 +332,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
     /**
      * İade.
      *
-     * Tutar verilirse kısmi iade yapılır; Paratika bunu kendi tarafında
+     * Tutar verilirse kısmi iade yapılır. Paratika bunu kendi tarafında
      * `PTREFUND` işlemi olarak kaydeder.
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
@@ -360,8 +360,8 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
     /**
      * Ön provizyonu kapatır.
      *
-     * Paratika kapamayı sanal POS işlem numarasıyla (`PGTRANID`) yapar;
-     * bu değer ön provizyon yanıtındaki `pgTranId` alanından gelir.
+     * Paratika kapamayı sanal POS işlem numarasıyla (`PGTRANID`) yapar.
+     * Bu değer ön provizyon yanıtındaki `pgTranId` alanından gelir.
      * Sipariş numarası da kabul edilir.
      */
     public function capture(CapturePaymentData $data): PaymentResponse
@@ -380,9 +380,9 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
     /**
      * İşlem sorgusu.
      *
-     * Paratika bir sipariş numarasına ait **tüm** işlemleri döndürür:
-     * satış, iade, iptal. Bu yüzden tek bir kayda bakmak yanıltıcıdır —
-     * iade edilmiş bir satışın kendi kaydı hâlâ `AP` görünür.
+     * Paratika bir sipariş numarasına ait **tüm** işlemleri döndürür.
+     * satış, iade, iptal. Bu yüzden tek bir kayda bakmak yanıltıcıdır.
+     * İade edilmiş bir satışın kendi kaydı hâlâ `AP` görünür.
      */
     public function status(string $orderId, array $context = []): StatusResponse
     {
@@ -411,7 +411,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
 
             if (in_array($type, self::PRIMARY_TYPES, true)) {
                 // Aynı sipariş için birden çok satış kaydı olabilir
-                // (başarısız denemeler); onaylananı tercih ediyoruz.
+                // (başarısız denemeler). Onaylananı tercih ediyoruz.
                 if ($primary === null || ($approved && $this->pick($primary, ['transactionStatus']) !== 'AP')) {
                     $primary = $transaction;
                 }
@@ -475,7 +475,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
             return StatusResponse::STATUS_CANCELLED;
         }
 
-        // Kısmi iade siparişi "iade edildi" yapmaz; ödeme ayakta kalır.
+        // Kısmi iade siparişi "iade edildi" yapmaz. Ödeme ayakta kalır.
         if ($refunded > 0.0 && $paid instanceof Money
             && Money::fromDecimal($refunded, $paid->currency)->minorUnits >= $paid->minorUnits) {
             return StatusResponse::STATUS_REFUNDED;
@@ -537,7 +537,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
      * Taksit seçenekleri.
      *
      * Paratika taksitleri üye işyerinin tanımlı sanal POS'ları bazında
-     * döndürür; aynı taksit sayısı birden çok POS'ta bulunabildiği için
+     * döndürür. Aynı taksit sayısı birden çok POS'ta bulunabildiği için
      * liste POS adıyla birlikte düzleştirilir.
      *
      * @return list<InstallmentOption>
@@ -579,7 +579,7 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
                 $count = $this->pick($row, ['count']);
 
                 // Tek çekim `NOT_ON_US` gibi sayısal olmayan değerlerle
-                // de bildiriliyor; taksit seçeneği olarak anlamsızdır.
+                // de bildiriliyor. Taksit seçeneği olarak anlamsızdır.
                 if ($count === null || ! ctype_digit($count)) {
                     continue;
                 }
@@ -599,14 +599,14 @@ class ParatikaGateway extends AbstractBankGateway implements SupportsBinQuery, S
     }
 
     /**
-     * İşlem referansı: sanal POS işlem numarası ya da sipariş numarası.
+     * İşlem referansı. Sanal POS işlem numarası ya da sipariş numarası.
      *
      * @return array<string, string>
      */
     protected function reference(string $id): array
     {
         // Paratika'nın işlem numaraları sipariş numaralarından farklı bir
-        // biçimde (17013MUjC07014059) gelir; ayırt etmek için bunu
+        // biçimde (17013MUjC07014059) gelir. Ayırt etmek için bunu
         // varsaymak yerine çağıranın verdiği değeri sipariş numarası
         // sayıyoruz. Sanal POS numarası kullanılacaksa açıkça bildirilir.
         return ['MERCHANTPAYMENTID' => $id];

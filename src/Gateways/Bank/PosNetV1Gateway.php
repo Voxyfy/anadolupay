@@ -14,6 +14,7 @@ use Voxyfy\AnadoluPay\DTO\RefundPaymentData;
 use Voxyfy\AnadoluPay\DTO\RefundResponse;
 use Voxyfy\AnadoluPay\DTO\StatusResponse;
 use Voxyfy\AnadoluPay\DTO\VerificationResponse;
+use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
 use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 use Voxyfy\AnadoluPay\Support\Money;
 
@@ -23,7 +24,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * PosNet'in JSON tabanlı yeni sürümüdür. Yapı Kredi'nin XML tabanlı
  * PosNet'inden farklı olarak paket (data1/data2/sign) mekanizması yoktur.
  *
- * Protokol özeti:
+ * Protokol özeti.
  *   - Her istek `MACParams` alanında MAC hesabına giren alan adlarını
  *     iki nokta ile ayırarak bildirir.
  *   - MAC = sha256_b64( ilgili alan değerleri + secretKey ), ayraçsız.
@@ -81,7 +82,7 @@ class PosNetV1Gateway extends AbstractBankGateway implements SupportsCancellatio
         ];
 
         if ($data->paymentModel === CreatePaymentData::MODEL_3D_HOST) {
-            // UseOOS=1: kart bilgileri bankanın ortak ödeme sayfasında toplanır.
+            // UseOOS=1 kart bilgileri bankanın ortak ödeme sayfasında toplanır.
             $inputs['UseOOS'] = '1';
             $inputs['MacParams'] = 'MerchantNo:TerminalNo:Amount';
         } else {
@@ -130,7 +131,7 @@ class PosNetV1Gateway extends AbstractBankGateway implements SupportsCancellatio
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['Mac']);
@@ -140,13 +141,22 @@ class PosNetV1Gateway extends AbstractBankGateway implements SupportsCancellatio
             return false;
         }
 
+        // Zorunlu alan kümesi Albaraka PosNet v1 banka dönüş şemasına dayanır.
+        // Gerçek MacParams OrderId içermez, bu sürücü her zaman provizyona gider.
+        $fields = $this->parseSignedFields(
+            $macParams,
+            ':',
+            ['mdstatus'],
+            ['mac', 'macparams'],
+        );
+
+        if ($fields === null) {
+            return false;
+        }
+
         $values = '';
 
-        foreach (explode(':', $macParams) as $field) {
-            if ($field === '') {
-                continue;
-            }
-
+        foreach ($fields as $field) {
             $values .= $this->pick($payload, [$field], '') ?? '';
         }
 
@@ -159,6 +169,39 @@ class PosNetV1Gateway extends AbstractBankGateway implements SupportsCancellatio
     protected function is3dAuthSuccess(array $payload): bool
     {
         return in_array($this->pick($payload, ['MdStatus']), ['1', '2', '3', '4'], true);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function provisionFor(VerifyPaymentData $data): array
+    {
+        $payload = $data->payload;
+        $orderMoney = $this->resolveOrderMoney($data);
+
+        if ($orderMoney !== null) {
+            $expectedAmount = $this->formatAmount($orderMoney);
+            $this->assertOrderFieldMatches('Amount', $expectedAmount, $this->pick($payload, ['Amount']));
+            $payload['Amount'] = $expectedAmount;
+        }
+
+        $orderCurrency = $data->order('currency');
+
+        if (is_string($orderCurrency) && $orderCurrency !== '') {
+            $expectedCurrency = $this->currencyCode($orderCurrency);
+            $this->assertOrderFieldMatches('CurrencyCode', $expectedCurrency, $this->pick($payload, ['CurrencyCode']));
+            $payload['CurrencyCode'] = $expectedCurrency;
+        }
+
+        $orderInstallment = $data->order('installment');
+
+        if (is_int($orderInstallment) || (is_string($orderInstallment) && is_numeric($orderInstallment))) {
+            $expectedInstallment = $this->formatInstallment((int) $orderInstallment);
+            $this->assertOrderFieldMatches('InstallmentCount', $expectedInstallment, $this->pick($payload, ['InstallmentCount']));
+            $payload['InstallmentCount'] = $expectedInstallment;
+        }
+
+        return $this->provision($payload);
     }
 
     /**

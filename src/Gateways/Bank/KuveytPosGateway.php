@@ -21,15 +21,15 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Kuveyt Türk Sanal POS (BOA / TDV2.0) Driver'ı
  *
- * Kuveyt Türk'ün akışı iki noktada farklıdır:
+ * Kuveyt Türk'ün akışı iki noktada farklıdır.
  *
  *   1. 3D adımında bankaya XML gönderilir ve banka, POST edilecek form
  *      alanları yerine doğrudan tarayıcıya basılacak bir HTML sayfası döner.
  *      Bu sayfa `PaymentResponse::$htmlContent` içinde taşınır.
  *   2. Dönüşte gelen `AuthenticationResponse` alanı URL kodlanmış bir XML
- *      belgesidir; önce çözülür, sonra provizyon isteği yapılır.
+ *      belgesidir. Önce çözülür, sonra provizyon isteği yapılır.
  *
- * İmza: sha1 + base64. Şifre önce tek başına hash'lenir, sonra
+ * İmza sha1 + base64. Şifre önce tek başına hash'lenir, sonra
  * MerchantId + MerchantOrderId + Amount + OkUrl + FailUrl + UserName +
  * hash'lenmiş şifre ayraçsız birleştirilip tekrar hash'lenir.
  */
@@ -167,6 +167,44 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
             );
         }
 
+        /** @var array<string, mixed> $vposMessage */
+        $vposMessage = is_array($authentication['VPosMessage'] ?? null) ? $authentication['VPosMessage'] : [];
+
+        $orderMoney = $this->resolveOrderMoney($data);
+
+        if ($orderMoney !== null) {
+            $expectedAmount = $this->formatAmount($orderMoney);
+            $callbackAmount = isset($vposMessage['Amount']) && is_scalar($vposMessage['Amount'])
+                ? (string) $vposMessage['Amount']
+                : null;
+            $this->assertOrderFieldMatches('Amount', $expectedAmount, $callbackAmount);
+            $vposMessage['Amount'] = $expectedAmount;
+        }
+
+        $orderCurrency = $data->order('currency');
+
+        if (is_string($orderCurrency) && $orderCurrency !== '') {
+            $expectedCurrency = $this->currencyCode($orderCurrency);
+            $callbackCurrency = isset($vposMessage['CurrencyCode']) && is_scalar($vposMessage['CurrencyCode'])
+                ? (string) $vposMessage['CurrencyCode']
+                : null;
+            $this->assertOrderFieldMatches('CurrencyCode', $expectedCurrency, $callbackCurrency);
+            $vposMessage['CurrencyCode'] = $expectedCurrency;
+        }
+
+        $orderInstallment = $data->order('installment');
+
+        if (is_int($orderInstallment) || (is_string($orderInstallment) && is_numeric($orderInstallment))) {
+            $expectedInstallment = $this->formatInstallment((int) $orderInstallment);
+            $callbackInstallment = isset($vposMessage['InstallmentCount']) && is_scalar($vposMessage['InstallmentCount'])
+                ? (string) $vposMessage['InstallmentCount']
+                : null;
+            $this->assertOrderFieldMatches('InstallmentCount', $expectedInstallment, $callbackInstallment);
+            $vposMessage['InstallmentCount'] = $expectedInstallment;
+        }
+
+        $authentication['VPosMessage'] = $vposMessage;
+
         return $this->mapProvisionResponse(
             $authentication,
             $this->provision($authentication),
@@ -249,8 +287,8 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Kuveyt Türk dönüşte doğrulanacak bir hash göndermez;
-        // güvenlik `AuthenticationResponse` içeriğiyle sağlanır.
+        // Kuveyt Türk dönüşte doğrulanacak bir hash göndermez.
+        // Güvenlik `AuthenticationResponse` içeriğiyle sağlanır.
         return true;
     }
 
@@ -312,7 +350,7 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
     }
 
     /**
-     * İmza: sha1_b64( MerchantId + MerchantOrderId + Amount + OkUrl +
+     * İmza sha1_b64( MerchantId + MerchantOrderId + Amount + OkUrl +
      * FailUrl + UserName + sha1_b64(password) ).
      *
      * @param  array<string, mixed>  $request
@@ -393,11 +431,11 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
     }
 
     /**
-     * BOA işlemleri ayrı uçlara gider; taban adrese işlem adı eklenir.
+     * BOA işlemleri ayrı uçlara gider. Taban adrese işlem adı eklenir.
      *
      * Yapılandırmadaki adres zaten işlem adıyla bitiyorsa (eski
      * kurulumlarla uyum için) olduğu gibi kullanılır. Taban adrese POST
-     * etmek bankadan `AssemblyNotFound` yanıtı aldırır — istek işlenir ama
+     * etmek bankadan `AssemblyNotFound` yanıtı aldırır. İstek işlenir ama
      * çağrılan metot bulunamaz.
      */
     protected function operationUrl(string $operation): string
@@ -426,7 +464,7 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
      *
      * Kuveyt Türk sorgu, iade ve iptal işlemlerini ödeme ucundan değil
      * ayrı bir BOA servisinden (`query_api`) yürütür. İstek gövdesi de
-     * farklıdır: `VPosMessage` bloğu bir zarfın içine sarılır.
+     * farklıdır. `VPosMessage` bloğu bir zarfın içine sarılır.
      */
     public function status(string $orderId, array $context = []): StatusResponse
     {
@@ -461,7 +499,7 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
      * Gün sonu öncesi işlem iptali (`SaleReversal`).
      *
      * Kuveyt Türk iptali sipariş numarasıyla değil kendi referanslarıyla
-     * eşler; bunları ödeme yanıtından saklayıp `metadata` ile geçin:
+     * eşler. Bunları ödeme yanıtından saklayıp `metadata` ile geçin.
      * `remote_order_id`, `ref_ret_num`, `auth_code`, `transaction_id`.
      */
     public function cancel(RefundPaymentData $data): RefundResponse
@@ -600,13 +638,13 @@ class KuveytPosGateway extends AbstractBankGateway implements SupportsCancellati
      * `basicHttpBinding` servisidir ve JSON gövdeyi `415 Unsupported Media
      * Type` ile reddeder. Gerçek test terminalinde doğrulandı. Servisin
      * metadata yayını kapalı olduğu için SOAP sözleşmesi uzaktan
-     * çıkarılamadı; doğru zarfı bankanın entegrasyon dokümanından alıp
+     * çıkarılamadı. Doğru zarfı bankanın entegrasyon dokümanından alıp
      * uygulamak gerekir.
      *
-     * Ödeme ve provizyon akışı bundan etkilenmez; yalnızca durum sorgusu,
+     * Ödeme ve provizyon akışı bundan etkilenmez. Yalnızca durum sorgusu,
      * iade ve iptal bu servisi kullanır.
      *
-     * Ayrıca `query_api` tanımlanmazsa varsayılan **canlı** adrestir; test
+     * Ayrıca `query_api` tanımlanmazsa varsayılan **canlı** adrestir. Test
      * terminaliyle çalışırken mutlaka test adresini verin.
      *
      * @param  array<string, mixed>  $request

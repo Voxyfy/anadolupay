@@ -8,6 +8,7 @@ use Voxyfy\AnadoluPay\Contracts\PaymentGatewayInterface;
 use Voxyfy\AnadoluPay\Exceptions\DriverNotFoundException;
 use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 use Voxyfy\AnadoluPay\Gateways\Bank\AbstractBankGateway;
+use Voxyfy\AnadoluPay\Gateways\FakeGateway;
 use Voxyfy\AnadoluPay\Support\OrderNumber;
 
 /**
@@ -36,6 +37,15 @@ class AnadoluPay
      */
     public function driver(string $name): PaymentGatewayInterface
     {
+        // Sahte geçit her doğrulamayı koşulsuz onayladığı için yalnızca yerel ve test
+        // ortamlarında çözümlenir. Üretimde yanlışlıkla seçilmesi engellenir.
+        if ($name === 'fake' && ! app()->environment(['local', 'testing'])) {
+            throw new PaymentFailedException(
+                message: "Sahte 'fake' sürücüsü yalnızca 'local' ve 'testing' ortamlarında kullanılabilir.",
+                context: ['driver' => $name, 'environment' => app()->environment()],
+            );
+        }
+
         if (isset($this->resolved[$name])) {
             return $this->resolved[$name];
         }
@@ -45,6 +55,14 @@ class AnadoluPay
 
         if (isset($drivers[$name])) {
             $class = $drivers[$name];
+
+            if ($class === FakeGateway::class && ! app()->environment(['local', 'testing'])) {
+                throw new PaymentFailedException(
+                    message: "Sahte '{$name}' sürücüsü yalnızca 'local' ve 'testing' ortamlarında kullanılabilir.",
+                    context: ['driver' => $name, 'environment' => app()->environment()],
+                );
+            }
+
             $instance = app()->make($class);
         } elseif (isset($banks[$name])) {
             $class = $banks[$name]['gateway'] ?? null;
@@ -85,7 +103,7 @@ class AnadoluPay
     /**
      * `anadolupay.order` ayarlarına göre yeni bir sipariş numarası üretir.
      *
-     * Numara ödeme başlatılmadan önce gerekebilir: geri dönüş (callback)
+     * Numara ödeme başlatılmadan önce gerekebilir. Geri dönüş (callback)
      * URL'ine ve satıcının kendi sipariş kaydına aynı değerin yazılması
      * gerekir, dolayısıyla üretimin `CreatePaymentData` içinde kalması
      * her zaman yeterli olmaz.

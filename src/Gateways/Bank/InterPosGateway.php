@@ -14,16 +14,17 @@ use Voxyfy\AnadoluPay\DTO\RefundPaymentData;
 use Voxyfy\AnadoluPay\DTO\RefundResponse;
 use Voxyfy\AnadoluPay\DTO\StatusResponse;
 use Voxyfy\AnadoluPay\DTO\VerificationResponse;
+use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
 use Voxyfy\AnadoluPay\Support\Bank\Currency;
 use Voxyfy\AnadoluPay\Support\Money;
 
 /**
  * Denizbank InterPos (Intertech VPOS) Driver'ı
  *
- * Protokol özeti:
- *   - Hem 3D formu hem de sunucu istekleri düz form alanlarından oluşur;
+ * Protokol özeti.
+ *   - Hem 3D formu hem de sunucu istekleri düz form alanlarından oluşur.
  *     XML kullanılmaz.
- *   - 3D form imzası: ShopCode + OrderId + PurchAmount + OkUrl + FailUrl +
+ *   - 3D form imzası ShopCode + OrderId + PurchAmount + OkUrl + FailUrl +
  *     TxnType + InstallmentCount + Rnd + secretKey, ayraçsız, sha1 + base64.
  *   - Dönüş imzası, bankanın `HASHPARAMS` alanında iki nokta ile bildirdiği
  *     alanların değerleri + secretKey üzerinden hesaplanır.
@@ -33,7 +34,7 @@ class InterPosGateway extends AbstractBankGateway implements SupportsCancellatio
     /** Başarılı işlem kodu. */
     protected const SUCCESS_CODE = '00';
 
-    /** MOTO: 0 => e-ticaret işlemi. */
+    /** MOTO 0 => e-ticaret işlemi. */
     protected const MOTO = '0';
 
     /** Kart tipi kodları. */
@@ -87,7 +88,7 @@ class InterPosGateway extends AbstractBankGateway implements SupportsCancellatio
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['HASH']);
@@ -97,13 +98,21 @@ class InterPosGateway extends AbstractBankGateway implements SupportsCancellatio
             return false;
         }
 
+        // Zorunlu alan kümesi InterPos banka dönüş şemasına dayanır.
+        $fields = $this->parseSignedFields(
+            $hashParams,
+            ':',
+            ['orderid', ['3dstatus', 'mdstatus'], 'procreturncode'],
+            ['hash', 'hashparams'],
+        );
+
+        if ($fields === null) {
+            return false;
+        }
+
         $values = '';
 
-        foreach (explode(':', $hashParams) as $field) {
-            if ($field === '') {
-                continue;
-            }
-
+        foreach ($fields as $field) {
             $values .= $this->pick($payload, [$field], '') ?? '';
         }
 
@@ -123,11 +132,50 @@ class InterPosGateway extends AbstractBankGateway implements SupportsCancellatio
      */
     protected function paymentModelOf(array $payload): string
     {
+        // İmzasız eklenmiş bir model alanıyla provizyonun atlanmasını önlemek için
+        // alan yalnızca imzalı listede yer alıyorsa dikkate alınır.
+        if (! $this->isFieldSigned($payload, 'HASHPARAMS', ':', 'SecureType')) {
+            return CreatePaymentData::MODEL_3D_SECURE;
+        }
+
         return match ($this->pick($payload, ['SecureType'])) {
             '3DPay' => CreatePaymentData::MODEL_3D_PAY,
             '3DHost' => CreatePaymentData::MODEL_3D_HOST,
             default => CreatePaymentData::MODEL_3D_SECURE,
         };
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function provisionFor(VerifyPaymentData $data): array
+    {
+        $payload = $data->payload;
+        $orderMoney = $this->resolveOrderMoney($data);
+
+        if ($orderMoney !== null) {
+            $expectedAmount = $this->formatAmount($orderMoney);
+            $this->assertOrderFieldMatches('PurchAmount', $expectedAmount, $this->pick($payload, ['PurchAmount']));
+            $payload['PurchAmount'] = $expectedAmount;
+        }
+
+        $orderCurrency = $data->order('currency');
+
+        if (is_string($orderCurrency) && $orderCurrency !== '') {
+            $expectedCurrency = Currency::numeric($orderCurrency);
+            $this->assertOrderFieldMatches('Currency', $expectedCurrency, $this->pick($payload, ['Currency']));
+            $payload['Currency'] = $expectedCurrency;
+        }
+
+        $orderInstallment = $data->order('installment');
+
+        if (is_int($orderInstallment) || (is_string($orderInstallment) && is_numeric($orderInstallment))) {
+            $expectedInstallment = $this->formatInstallment((int) $orderInstallment);
+            $this->assertOrderFieldMatches('InstallmentCount', $expectedInstallment, $this->pick($payload, ['InstallmentCount']));
+            $payload['InstallmentCount'] = $expectedInstallment;
+        }
+
+        return $this->provision($payload);
     }
 
     /**
@@ -404,7 +452,7 @@ class InterPosGateway extends AbstractBankGateway implements SupportsCancellatio
     }
 
     /**
-     * İşlem tipi: normal satış `Auth`, ön provizyon `PreAuth`.
+     * İşlem tipi. Normal satış `Auth`, ön provizyon `PreAuth`.
      */
     protected function txType(CreatePaymentData $data): string
     {

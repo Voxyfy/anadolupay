@@ -28,11 +28,11 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Tosla (AkÖde A.Ş.) Driver'ı
  *
- * Protokol özeti:
- *   - Akış iki adımlıdır: önce `threeDPayment` ucundan bir
+ * Protokol özeti.
+ *   - Akış iki adımlıdır. Önce `threeDPayment` ucundan bir
  *     `ThreeDSessionId` alınır, sonra kart bilgileriyle birlikte bu oturum
  *     kimliği ödeme formuna POST edilir.
- *   - İstek imzası: sha512_b64( secretKey + clientId + apiUser + rnd + timeSpan ).
+ *   - İstek imzası sha512_b64( secretKey + clientId + apiUser + rnd + timeSpan ).
  *   - Dönüş imzası, bankanın `HashParameters` alanında virgülle bildirdiği
  *     alanların değerleri üzerinden hesaplanır (secretKey öne eklenir).
  *   - Tutarlar kuruş cinsindendir, başarı kodu `00`dır.
@@ -53,7 +53,7 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
 
         $sessionId = $this->openThreeDSession($data);
 
-        // 3D Host: müşteri Tosla'nın kendi ödeme sayfasına GET ile yönlendirilir.
+        // 3D Host. Müşteri Tosla'nın kendi ödeme sayfasına GET ile yönlendirilir.
         if ($data->paymentModel === CreatePaymentData::MODEL_3D_HOST) {
             return new PaymentResponse(
                 success: true,
@@ -130,7 +130,7 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['Hash']);
@@ -140,7 +140,20 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
             return false;
         }
 
-        // ClientId ve ApiUser dönüşte gelmez; yapılandırmadan tamamlanır.
+        // Zorunlu alan kümesi `tests/Bank/RemainingDriversTest.php` içindeki gerçek Tosla
+        // test ortamı dönüş fixture'ına dayanır.
+        $fields = $this->parseSignedFields(
+            $hashParams,
+            ',',
+            ['orderid', 'mdstatus', 'bankresponsecode', 'requeststatus'],
+            ['hash', 'hashparameters'],
+        );
+
+        if ($fields === null) {
+            return false;
+        }
+
+        // ClientId ve ApiUser dönüşte gelmez. Yapılandırmadan tamamlanır.
         $payload += [
             'ClientId' => $this->config->merchantId,
             'ApiUser' => $this->config->username,
@@ -148,13 +161,7 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
 
         $values = '';
 
-        foreach (explode(',', $hashParams) as $field) {
-            $field = trim($field);
-
-            if ($field === '') {
-                continue;
-            }
-
+        foreach ($fields as $field) {
             $values .= $this->pick($payload, [$field], '') ?? '';
         }
 
@@ -306,7 +313,7 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
     }
 
     /**
-     * İstek imzası: sha512_b64( secretKey + clientId + apiUser + rnd + timeSpan ).
+     * İstek imzası sha512_b64( secretKey + clientId + apiUser + rnd + timeSpan ).
      *
      * @param  array<string, mixed>  $request
      */
@@ -337,11 +344,11 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
     /**
      * İsteğin zaman damgası (yyyyMMddHHmmss).
      *
-     * **Türkiye saatinde üretilmelidir.** Tosla dokümanı şunu şart koşuyor:
+     * **Türkiye saatinde üretilmelidir.** Tosla dokümanı şunu şart koşuyor.
      * "GMT+3 zaman diliminde ve maksimum 1 saat farkla izin verilmektedir.
      * Diğer durumlarda hash hatası alınır." Uygulama UTC'de çalışıyorsa
      * `date()` üç saat geride bir damga üretir ve **her istek**
-     * `998 Validasyon Hatası` ile reddedilir — hata mesajı da bunu
+     * `998 Validasyon Hatası` ile reddedilir. Hata mesajı da bunu
      * söylemez, yalnızca genel doğrulama hatası döner.
      */
     protected function timeSpan(): string
@@ -462,7 +469,7 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
     }
 
     /**
-     * `GetInstallmentOptions` yanıtı: taksit sayısı ve karşılık gelen tutar.
+     * `GetInstallmentOptions` yanıtı. Taksit sayısı ve karşılık gelen tutar.
      *
      * Tutarlar kuruş cinsindendir ve komisyon dâhildir.
      *
@@ -505,10 +512,10 @@ class ToslaGateway extends AbstractBankGateway implements SupportsCancellation, 
     }
 
     /**
-     * `GetCommissionAndInstallmentInfo` yanıtı: BIN'e özel komisyon oranları.
+     * `GetCommissionAndInstallmentInfo` yanıtı. BIN'e özel komisyon oranları.
      *
-     * Oranlar `InstallmentRate` altında `T2`, `T3`… anahtarlarıyla gelir;
-     * anahtarın sayısal kısmı taksit sayısıdır. Tutar dönmediği için
+     * Oranlar `InstallmentRate` altında `T2`, `T3`… anahtarlarıyla gelir.
+     * Anahtarın sayısal kısmı taksit sayısıdır. Tutar dönmediği için
      * yalnızca oran doldurulur.
      *
      * @param  array<string, mixed>  $response

@@ -14,8 +14,8 @@ use Voxyfy\AnadoluPay\Tests\Support\CallsProtected;
 /**
  * Paycell (Turkcell)
  *
- * Paycell'in ayırt edici yanı, kart bilgisinin ödeme ucuna hiç gitmemesi:
- * önce ayrı bir uçtan kart token'ı alınır, ödeme o token ile yapılır.
+ * Paycell'in ayırt edici yanı, kart bilgisinin ödeme ucuna hiç gitmemesi.
+ * Önce ayrı bir uçtan kart token'ı alınır, ödeme o token ile yapılır.
  * İmza iki aşamalıdır ve girdinin tamamı büyük harfe çevrilir.
  */
 function paycell(array $overrides = []): PaycellGateway
@@ -39,7 +39,7 @@ function paycell(array $overrides = []): PaycellGateway
 | Paycell'in test ortamında ölçülmüş imza.
 |
 | 2026-08-10'da yayınlanmış test kimlikleriyle gerçek bir kart token'ı
-| alındı; sağlayıcının yanıtta gönderdiği hashData aşağıdaki girdilerle
+| alındı. Sağlayıcının yanıtta gönderdiği hashData aşağıdaki girdilerle
 | birebir eşleşti. Uydurma değil, sağlayıcıdan gelmiş bir değerdir.
 */
 it('Paycell yanıt imzasını sağlayıcının ürettiğiyle aynı hesaplar', function () {

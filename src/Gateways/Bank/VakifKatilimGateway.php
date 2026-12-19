@@ -15,6 +15,7 @@ use Voxyfy\AnadoluPay\DTO\RefundPaymentData;
 use Voxyfy\AnadoluPay\DTO\RefundResponse;
 use Voxyfy\AnadoluPay\DTO\StatusResponse;
 use Voxyfy\AnadoluPay\DTO\VerificationResponse;
+use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
 use Voxyfy\AnadoluPay\Support\Bank\Currency;
 use Voxyfy\AnadoluPay\Support\Bank\OrderStatus;
 use Voxyfy\AnadoluPay\Support\Money;
@@ -23,7 +24,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Vakıf Katılım Sanal POS (BOA) Driver'ı
  *
  * Kuveyt Türk ile aynı imza algoritmasını kullanır ancak istek şeması ve
- * uç noktaları farklıdır: işlem tipi URL'in son parçasıdır
+ * uç noktaları farklıdır. İşlem tipi URL'in son parçasıdır
  * (`.../ThreeDModelPayGate`, `.../ThreeDModelProvisionGate`, `.../DrawBack`).
  *
  * İstekler `VPosMessageContract` kök elemanlı XML'dir (ISO-8859-1).
@@ -40,7 +41,7 @@ class VakifKatilimGateway extends AbstractBankGateway implements SupportsCancell
     protected const XML_ROOT = 'VPosMessageContract';
 
     /**
-     * 3D formunu bankadan alır; Vakıf Katılım da hazır HTML döner.
+     * 3D formunu bankadan alır. Vakıf Katılım da hazır HTML döner.
      */
     protected function performCreatePayment(CreatePaymentData $data): PaymentResponse
     {
@@ -113,6 +114,31 @@ class VakifKatilimGateway extends AbstractBankGateway implements SupportsCancell
     protected function is3dAuthSuccess(array $payload): bool
     {
         return $this->pick($payload, ['ResponseCode']) === self::SUCCESS_CODE;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function provisionFor(VerifyPaymentData $data): array
+    {
+        $payload = $data->payload;
+        $orderMoney = $this->resolveOrderMoney($data);
+
+        if ($orderMoney !== null) {
+            $expectedAmount = $this->formatAmount($orderMoney);
+            $this->assertOrderFieldMatches('Amount', $expectedAmount, $this->pick($payload, ['Amount']));
+            $payload['Amount'] = $expectedAmount;
+        }
+
+        $orderInstallment = $data->order('installment');
+
+        if (is_int($orderInstallment) || (is_string($orderInstallment) && is_numeric($orderInstallment))) {
+            $expectedInstallment = $this->formatInstallment((int) $orderInstallment);
+            $this->assertOrderFieldMatches('InstallmentCount', $expectedInstallment, $this->pick($payload, ['InstallmentCount']));
+            $payload['InstallmentCount'] = $expectedInstallment;
+        }
+
+        return $this->provision($payload);
     }
 
     /**

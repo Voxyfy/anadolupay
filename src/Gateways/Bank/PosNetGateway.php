@@ -22,9 +22,9 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Yapı Kredi PosNet Sanal POS Driver'ı
  *
- * PosNet'in 3D akışı diğer bankalardan farklıdır ve üç sunucu isteği içerir:
+ * PosNet'in 3D akışı diğer bankalardan farklıdır ve üç sunucu isteği içerir.
  *
- *   1. `oosRequestData` — kart ve sipariş bilgisi bankaya gönderilir, banka
+ *   1. `oosRequestData`. Kart ve sipariş bilgisi bankaya gönderilir, banka
  *      `data1`, `data2` ve `sign` paketlerini döner.
  *   2. Bu paketler 3D geçidine POST edilir, müşteri doğrulama yapar.
  *   3. Dönüşte gelen `MerchantPacket`/`BankPacket`/`Sign` üçlüsü
@@ -101,7 +101,7 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
-     * PosNet dönüşü doğrudan doğrulanamaz; önce `oosResolveMerchantData`
+     * PosNet dönüşü doğrudan doğrulanamaz. Önce `oosResolveMerchantData`
      * ile çözülmesi, ardından `mac` kontrolünden sonra `oosTranData` ile
      * provizyonun tamamlanması gerekir.
      */
@@ -166,9 +166,9 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
     /**
      * `oosResolveMerchantData` isteğinin `mac` değeri.
      *
-     * Banka dönüşünde `mac` alanı **yoktur**; doküman bu değeri üye işyerinin
+     * Banka dönüşünde `mac` alanı **yoktur**. Doküman bu değeri üye işyerinin
      * kendi ürettiği sipariş bilgilerinden hesaplamasını ister. Boş
-     * gönderildiğinde banka `E216 Mac Doğrulama hatalı` döndürüyor; test
+     * gönderildiğinde banka `E216 Mac Doğrulama hatalı` döndürüyor. Test
      * ortamında ölçüldü.
      *
      * mac = sha256_b64( xid;amount;currency;mid;securityData )
@@ -195,7 +195,7 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
      */
     protected function checkResolveMac(array $resolved): bool
     {
-        // Boş anahtarla üretilen MAC dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen MAC dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($resolved, ['mac']);
@@ -284,13 +284,22 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
     /**
      * İade işlemi.
      *
-     * PosNet iadeyi tercihen `hostLogKey` ile eşler; verilmezse sipariş
+     * PosNet iadeyi tercihen `hostLogKey` ile eşler. Verilmezse sipariş
      * numarası kullanılır (3D siparişlerde 'TDSC' ön ekiyle).
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
     {
+        $amount = $data->money();
+
+        if ($amount === null) {
+            throw new PaymentFailedException(
+                message: 'PosNet iade işlemi için tutar zorunludur.',
+                context: ['bank' => $this->config->bank, 'order_id' => $data->paymentId],
+            );
+        }
+
         $transaction = [
-            'amount' => $this->formatAmount($data->money() ?? Money::fromMinorUnits(0, $data->currency)),
+            'amount' => $this->formatAmount($amount),
             'currencyCode' => $this->currencyCode($data->currency),
         ];
 
@@ -448,10 +457,10 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
 
     /**
      * PosNet para birimini ISO sayısal koduyla değil, kendi iki harfli
-     * kısaltmasıyla bekler: `TL`, `US`, `EU`.
+     * kısaltmasıyla bekler. `TL`, `US`, `EU`.
      *
      * Sayısal kod (`949`) gönderildiğinde banka `E190 CurrencyCode hatalı`
-     * döndürüyor; test ortamında ölçüldü.
+     * döndürüyor. Test ortamında ölçüldü.
      *
      * @throws PaymentFailedException Para birimi PosNet'te tanımlı değilse
      */
@@ -469,7 +478,7 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
-     * PosNet taksit alanını iki haneli bekler; tek çekim '00'dır.
+     * PosNet taksit alanını iki haneli bekler. Tek çekim '00'dır.
      */
     protected function formatInstallment(int $installment): string
     {
@@ -558,7 +567,7 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
     /**
      * Sipariş durumunu sorgular (`agreement`).
      *
-     * 3D Secure ile alınan siparişler sorguda 'TDSC' ön eki taşır; model
+     * 3D Secure ile alınan siparişler sorguda 'TDSC' ön eki taşır. Model
      * `$context['payment_model']` ile bildirilebilir.
      */
     public function status(string $orderId, array $context = []): StatusResponse
@@ -581,7 +590,7 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
         $transaction = is_array($transactions) ? ($transactions['transaction'] ?? $transactions) : [];
         $transaction = is_array($transaction) ? $transaction : [];
 
-        // Aynı sipariş için birden çok işlem dönebilir; sonuncusu geçerlidir.
+        // Aynı sipariş için birden çok işlem dönebilir. Sonuncusu geçerlidir.
         if ($transaction !== [] && array_is_list($transaction)) {
             $transaction = (array) end($transaction);
         }
@@ -610,7 +619,7 @@ class PosNetGateway extends AbstractBankGateway implements SupportsCancellation,
     /**
      * Ön provizyonu kapatır (`capt`).
      *
-     * PosNet kapamayı `hostLogKey` ile eşler; bu değeri ödeme yanıtından
+     * PosNet kapamayı `hostLogKey` ile eşler. Bu değeri ödeme yanıtından
      * saklayıp `metadata['host_ref_num']` ile geçin.
      */
     public function capture(CapturePaymentData $data): PaymentResponse

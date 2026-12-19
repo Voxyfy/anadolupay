@@ -5,22 +5,23 @@ declare(strict_types=1);
 namespace Voxyfy\AnadoluPay\Support;
 
 use Voxyfy\AnadoluPay\Exceptions\InvalidSignatureException;
+use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 
 /**
  * iyzico İmza Doğrulayıcı
  *
  * iyzico iki ayrı imza şeması kullanır ve ikisi de HMAC-SHA256 üretip
- * sonucu **onaltılık** (hex) kodlar:
+ * sonucu **onaltılık** (hex) kodlar.
  *
  *   1. **Yanıt ve callback imzası.** İlgili alanlar iki nokta (`:`) ile
- *      birleştirilir ve secret key HMAC anahtarı olarak kullanılır — veriye
+ *      birleştirilir ve secret key HMAC anahtarı olarak kullanılır. Veriye
  *      eklenmez. Alan sırası uca göre değişir ve sabittir.
  *
  *   2. **Webhook imzası.** `X-IYZ-SIGNATURE-V3` başlığıyla gelir. Burada
  *      secret key hem HMAC anahtarıdır hem de imzalanan dizginin başına
- *      eklenir; alanlar ayraçsız birleştirilir.
+ *      eklenir. Alanlar ayraçsız birleştirilir.
  *
- * Tutar alanlarındaki sondaki sıfırlar imzadan önce atılır: iyzico
+ * Tutar alanlarındaki sondaki sıfırlar imzadan önce atılır. iyzico
  * "10.50" değerini "10.5" olarak imzalar.
  *
  * @see https://docs.iyzico.com/en/advanced/response-signature-validation
@@ -121,8 +122,8 @@ class IyzicoSignatureValidator
     /**
      * Webhook bildirimini `X-IYZ-SIGNATURE-V3` başlığıyla doğrular.
      *
-     * iyzico bildirim biçimine göre iki farklı alan dizisi kullanır:
-     * ödeme bildirimlerinde `paymentId`, ortak ödeme sayfası (HPP)
+     * iyzico bildirim biçimine göre iki farklı alan dizisi kullanır.
+     * Ödeme bildirimlerinde `paymentId`, ortak ödeme sayfası (HPP)
      * bildirimlerinde ayrıca `token` yer alır.
      *
      * @param  array<string, mixed>  $payload
@@ -135,6 +136,8 @@ class IyzicoSignatureValidator
         if (! $this->enabled) {
             return;
         }
+
+        $this->requireSecretKey();
 
         $incoming = $this->headerValue($headers, $this->webhookSignatureHeader);
 
@@ -175,7 +178,7 @@ class IyzicoSignatureValidator
     /**
      * Bir tutarı iyzico'nun imzada kullandığı biçime getirir.
      *
-     * Sondaki sıfırlar atılır ancak en az bir ondalık hane korunur:
+     * Sondaki sıfırlar atılır ancak en az bir ondalık hane korunur.
      * "10.50" => "10.5", "10.00" => "10.0", "10.5" => "10.5".
      */
     public function normalizePrice(string $price): string
@@ -222,16 +225,34 @@ class IyzicoSignatureValidator
             return;
         }
 
+        $this->requireSecretKey();
+
         if ($incoming === null || $incoming === '') {
             throw new InvalidSignatureException('iyzico', $context + ['reason' => 'missing_signature']);
         }
 
         if (! hash_equals($expected, $incoming)) {
+            // Beklenen imza hata bağlamına konmaz. Aksi hâlde hata çıkışı dışarı
+            // verildiğinde imzalama bilgisi sızabilir.
             throw new InvalidSignatureException('iyzico', $context + [
                 'reason' => 'signature_mismatch',
-                'expected' => $expected,
                 'incoming' => $incoming,
             ]);
+        }
+    }
+
+    /**
+     * Boş anahtarla üretilen HMAC dışarıdan hesaplanabilir. Doğrulama yolunda zorunludur.
+     *
+     * @throws PaymentFailedException
+     */
+    private function requireSecretKey(): void
+    {
+        if (trim($this->secretKey) === '') {
+            throw new PaymentFailedException(
+                message: 'iyzico imza doğrulaması için secret_key zorunludur.',
+                context: ['bank' => 'iyzico'],
+            );
         }
     }
 
@@ -246,7 +267,7 @@ class IyzicoSignatureValidator
     }
 
     /**
-     * Alanı dizgi olarak okur; yoksa boş dizgi döndürür.
+     * Alanı dizgi olarak okur. Yoksa boş dizgi döndürür.
      *
      * iyzico imzada eksik alanları boş dizgi olarak değerlendirir.
      *

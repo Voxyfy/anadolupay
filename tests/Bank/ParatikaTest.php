@@ -118,7 +118,7 @@ describe('Paratika ödeme akışı', function () {
         Http::assertSent(function (Request $request) {
             $body = paratikaBody($request);
 
-            // Form kodlaması bir kez çözer; geriye Paratika'nın beklediği
+            // Form kodlaması bir kez çözer. Geriye Paratika'nın beklediği
             // URL kodlu JSON kalır.
             $items = json_decode(rawurldecode($body['ORDERITEMS']), true);
 
@@ -246,7 +246,10 @@ describe('Paratika dönüş doğrulaması', function () {
     it('3D Pay dönüşünde ikinci istek göndermez', function () {
         Http::fake(['entegrasyon.paratika.com.tr/*' => Http::response(['responseCode' => '00'])]);
 
-        $response = paratika()->verify(new VerifyPaymentData(paratikaCallback()));
+        $response = paratika()->verify(new VerifyPaymentData(
+            payload: paratikaCallback(),
+            order: ['payment_model' => CreatePaymentData::MODEL_3D_PAY],
+        ));
 
         expect($response->success)->toBeTrue()
             ->and($response->paymentId)->toBe('17012ONNI07013454');
@@ -295,7 +298,7 @@ describe('Paratika dönüş doğrulaması', function () {
 
     it('kullanımdan kalkmış SD_SHA512 alanını kabul etmez', function () {
         $payload = paratikaCallback();
-        // Eski alanı doğru, yenisini bozuk gönderiyoruz: driver yeni
+        // Eski alanı doğru, yenisini bozuk gönderiyoruz. Driver yeni
         // alana bakmalı ve dönüşü reddetmelidir.
         $payload['SD_SHA512'] = $payload['sdSha512'];
         $payload['sdSha512'] = str_repeat('0', 128);
@@ -402,7 +405,7 @@ describe('Paratika sorgular', function () {
     });
 
     it('iade kaydını görmezden gelmez', function () {
-        // Satış kaydı hâlâ AP; iade ayrı bir işlem olarak listelenir.
+        // Satış kaydı hâlâ AP. İade ayrı bir işlem olarak listelenir.
         Http::fake(['entegrasyon.paratika.com.tr/*' => Http::response(paratikaQuery([
             paratikaTrx(),
             paratikaTrx(['transactionType' => 'REFUND', 'amount' => 80]),

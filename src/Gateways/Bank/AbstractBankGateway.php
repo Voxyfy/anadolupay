@@ -33,7 +33,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Banka Sanal POS Driver'ları İçin Temel Sınıf
  *
  * Türk bankalarının sanal POS entegrasyonları farklı protokoller kullansa da
- * ortak bir akışı paylaşır:
+ * ortak bir akışı paylaşır.
  *
  *   1. `createPayment()` bankanın 3D geçidine POST edilecek imzalı bir form üretir.
  *   2. Müşteri bankada kimlik doğrulaması yapar, banka `successUrl`'e POST eder.
@@ -93,7 +93,7 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
      * Ödemeyi başlatır.
      *
      * Mükerrer ödeme koruması, event yayını ve hata sarmalama bu metotta
-     * tek yerde yapılır; bankaya özel davranış `performCreatePayment()`
+     * tek yerde yapılır. Bankaya özel davranış `performCreatePayment()`
      * içinde yaşar. Alt sınıflar bu yüzden `createPayment()` yerine
      * `performCreatePayment()` metodunu override eder.
      */
@@ -119,7 +119,7 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
     /**
      * Bankaya özel ödeme başlatma.
      *
-     * 3D modellerinde bankanın 3D geçidine POST edilecek form döner;
+     * 3D modellerinde bankanın 3D geçidine POST edilecek form döner.
      * non-secure modelde provizyon doğrudan yapılır.
      */
     protected function performCreatePayment(CreatePaymentData $data): PaymentResponse
@@ -141,13 +141,17 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
     }
 
     /**
-     * Banka dönüşünü doğrular; event yayınını ve hata sarmalamayı yönetir.
+     * Banka dönüşünü doğrular. Event yayınını ve hata sarmalamayı yönetir.
      *
      * Bankaya özel davranış için `performVerify()` override edilir.
      */
     final public function verify(VerifyPaymentData $data): VerificationResponse
     {
         try {
+            // Aynı alanın farklı harf düzenleriyle tekrarlanması harf duyarsız
+            // okumada imzalı alanı gölgeleyebilir. Doğrulama başında reddedilir.
+            $this->assertNoDuplicateKeys($data->payload);
+
             $response = $this->performVerify($data);
         } catch (Throwable $exception) {
             $this->dispatch(PaymentFailed::from(
@@ -191,17 +195,45 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
             );
         }
 
-        if (! $this->requiresProvision($payload)) {
+        if (! $this->requiresProvisionFor($data)) {
             return $this->mapCallbackResponse($payload);
         }
 
-        $provision = $this->provision($payload);
+        $provision = $this->provisionFor($data);
 
         return $this->mapProvisionResponse($payload, $provision);
     }
 
     /**
-     * İade işlemi; event yayınını ve hata sarmalamayı yönetir.
+     * Sipariş bağlamında ödeme modeli verilmişse o kazanır. Yoksa sürücünün
+     * `requiresProvision()` kancasına düşülür.
+     */
+    protected function requiresProvisionFor(VerifyPaymentData $data): bool
+    {
+        $orderModel = $data->order('payment_model');
+
+        if (is_string($orderModel) && $orderModel !== '') {
+            return $orderModel === CreatePaymentData::MODEL_3D_SECURE;
+        }
+
+        return $this->requiresProvision($data->payload);
+    }
+
+    /**
+     * Provizyon isteğini sipariş bağlamıyla birlikte yürütür.
+     *
+     * Varsayılan olarak `provision()` metodunu çağırır. Sipariş bağlamındaki
+     * tutar/para birimi/taksit bilgisini kullanan sürücüler bu metodu override eder.
+     *
+     * @return array<string, mixed>
+     */
+    protected function provisionFor(VerifyPaymentData $data): array
+    {
+        return $this->provision($data->payload);
+    }
+
+    /**
+     * İade işlemi. Event yayınını ve hata sarmalamayı yönetir.
      *
      * Bankaya özel davranış için `performRefund()` override edilir.
      */
@@ -233,7 +265,7 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
     /**
      * Ön provizyon alır.
      *
-     * Akış normal ödemeyle aynıdır; yalnızca işlem tipi değişir. Bu yüzden
+     * Akış normal ödemeyle aynıdır. Yalnızca işlem tipi değişir. Bu yüzden
      * driver'lar `txType()` metodunu override ederek ayrımı yapar.
      */
     public function preAuthorize(CreatePaymentData $data): PaymentResponse
@@ -293,7 +325,7 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
     /**
      * 3D doğrulaması sonrası ayrı bir provizyon isteği gerekiyor mu?
      *
-     * 3D Pay ve 3D Host modellerinde banka provizyonu kendisi yapar; sadece
+     * 3D Pay ve 3D Host modellerinde banka provizyonu kendisi yapar. Sadece
      * klasik 3D Secure modelinde ikinci bir istek gerekir.
      *
      * @param  array<string, mixed>  $payload
@@ -307,11 +339,11 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
      * Banka dönüşünden ödeme modelini çıkarır.
      *
      * Çoğu banka kullanılan modeli dönüşte geri gönderir (NestPay
-     * `storetype`, PayFor/InterPos `SecureType`, Akbank `paymentModel`);
-     * bu driver'lar metodu kendi alan adlarıyla override eder.
+     * `storetype`, PayFor/InterPos `SecureType`, Akbank `paymentModel`).
+     * Bu driver'lar metodu kendi alan adlarıyla override eder.
      *
      * Modeli bildirmeyen bankalar için en güvenli varsayım klasik 3D
-     * Secure'dur: provizyon isteği fazladan gönderilirse banka mükerrer
+     * Secure'dur. Provizyon isteği fazladan gönderilirse banka mükerrer
      * işlemi reddeder, gönderilmezse ödeme sessizce alınmamış olur.
      *
      * @param  array<string, mixed>  $payload
@@ -360,7 +392,7 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
     }
 
     /**
-     * Ödeme için kart bilgisini döndürür; 3D Host dışında zorunludur.
+     * Ödeme için kart bilgisini döndürür. 3D Host dışında zorunludur.
      *
      * @throws PaymentFailedException Kart bilgisi eksikse
      */
@@ -401,7 +433,7 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
     /**
      * Bankanın beklediği tutar biçimi.
      *
-     * Varsayılan iki ondalıklı gösterimdir; kuruş cinsinden tam sayı veya
+     * Varsayılan iki ondalıklı gösterimdir. Kuruş cinsinden tam sayı veya
      * doğal gösterim isteyen bankalar bu metodu override eder.
      */
     protected function formatAmount(Money $money): string
@@ -445,6 +477,156 @@ abstract class AbstractBankGateway implements PaymentGatewayInterface
         }
 
         return $default;
+    }
+
+    /**
+     * Yükte aynı alan adının birden fazla harf düzeniyle bulunmasını reddeder.
+     *
+     * @param  array<array-key, mixed>  $payload
+     */
+    protected function assertNoDuplicateKeys(array $payload): void
+    {
+        $seen = [];
+
+        foreach (array_keys($payload) as $key) {
+            $normalized = strtolower((string) $key);
+
+            if (isset($seen[$normalized])) {
+                throw new InvalidSignatureException($this->config->bank, [
+                    'reason' => 'duplicate_key',
+                    'key' => $normalized,
+                    'order_id' => $this->extractOrderId($payload),
+                ]);
+            }
+
+            $seen[$normalized] = true;
+        }
+    }
+
+    /**
+     * Callback içinde bildirilen imzalı alan listesini doğrular ve böler.
+     *
+     * Liste zorunlu alan gruplarından birini içermiyorsa ya da imza/liste
+     * alanının kendisini taşıyorsa `null` döner.
+     *
+     * @param  list<string|list<string>>  $requiredGroups
+     * @param  list<string>  $forbidden
+     * @return list<string>|null
+     */
+    protected function parseSignedFields(
+        string $rawList,
+        string $separator,
+        array $requiredGroups,
+        array $forbidden,
+    ): ?array {
+        $fields = [];
+        $lowered = [];
+        $forbiddenSet = array_fill_keys(array_map('strtolower', $forbidden), true);
+
+        foreach (explode($separator, $rawList) as $part) {
+            $field = trim($part);
+
+            if ($field === '') {
+                continue;
+            }
+
+            $key = strtolower($field);
+
+            if (isset($forbiddenSet[$key])) {
+                return null;
+            }
+
+            $fields[] = $field;
+            $lowered[$key] = true;
+        }
+
+        if ($fields === []) {
+            return null;
+        }
+
+        foreach ($requiredGroups as $group) {
+            $alternatives = is_array($group) ? $group : [$group];
+            $found = false;
+
+            foreach ($alternatives as $candidate) {
+                if (isset($lowered[strtolower($candidate)])) {
+                    $found = true;
+
+                    break;
+                }
+            }
+
+            if (! $found) {
+                return null;
+            }
+        }
+
+        return $fields;
+    }
+
+    /**
+     * Verilen alanın callback'teki imzalı alan listesinde yer alıp almadığını döner.
+     *
+     * İmzasız eklenmiş bir ödeme modeli alanının provizyonu atlamasını önlemek
+     * için kullanılır.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function isFieldSigned(array $payload, string $listKey, string $separator, string $field): bool
+    {
+        $rawList = $this->pick($payload, [$listKey]);
+
+        if ($rawList === null) {
+            return false;
+        }
+
+        $target = strtolower($field);
+
+        foreach (explode($separator, $rawList) as $part) {
+            if (strtolower(trim($part)) === $target) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Sipariş bağlamından (varsa) `Money` tutarını çözer.
+     */
+    protected function resolveOrderMoney(VerifyPaymentData $data): ?Money
+    {
+        $amount = $data->order('amount');
+
+        if ($amount === null || $amount === '') {
+            return null;
+        }
+
+        if ($amount instanceof Money) {
+            return $amount;
+        }
+
+        if (! is_int($amount) && ! is_float($amount) && ! is_string($amount)) {
+            return null;
+        }
+
+        $currency = $data->order('currency');
+        $currencyCode = is_string($currency) && $currency !== '' ? strtoupper($currency) : 'TRY';
+
+        return Money::of($amount, $currencyCode);
+    }
+
+    /**
+     * Callback'teki alan değeri ile sipariş bağlamındaki değerin uyuştuğunu doğrular.
+     */
+    protected function assertOrderFieldMatches(string $field, string $expected, ?string $actual): void
+    {
+        if ($actual !== null && $actual !== '' && $actual !== $expected) {
+            throw new PaymentFailedException(
+                message: sprintf("Callback '%s' değeri sipariş bağlamıyla uyuşmuyor.", $field),
+                context: ['bank' => $this->config->bank, 'field' => $field],
+            );
+        }
     }
 
     private function requireUrl(?string $url, string $field): string

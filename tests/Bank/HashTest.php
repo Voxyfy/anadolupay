@@ -19,7 +19,7 @@ use Voxyfy\AnadoluPay\Tests\Support\BankTestConfig;
 use Voxyfy\AnadoluPay\Tests\Support\CallsProtected;
 
 /**
- * İmza algoritmaları bu paketin en kritik parçasıdır: tek karakterlik bir
+ * İmza algoritmaları bu paketin en kritik parçasıdır. Tek karakterlik bir
  * sapma bankanın işlemi reddetmesine yol açar. Bu yüzden her altyapının
  * imzası sabit girdilerle üretilmiş bir özet değerine kilitlenir.
  */
@@ -139,7 +139,7 @@ it('PosNet güvenlik verisi ve mac değerini üretir', function () {
 /*
 | Yapı Kredi'nin test ortamında ölçülmüş dönüş imzası.
 |
-| 2026-08-10'da setmpos.ykb.com üzerinden gerçek bir 3D akışı koşuldu;
+| 2026-08-10'da setmpos.ykb.com üzerinden gerçek bir 3D akışı koşuldu.
 | `oosResolveMerchantData` yanıtında bankanın ürettiği mac değeri aşağıdaki
 | girdilerle birebir eşleşti. Bu yüzden burada uydurma değil, bankadan gelmiş
 | bir değer kilitleniyor.
@@ -268,10 +268,10 @@ it('Param istek imzasını ISO-8859-9 üzerinden üretir', function () {
 describe('NestPay gerçek banka dönüşü', function () {
     /*
      * Ziraat'in NestPay test terminalinden 2026-08-09'da gelen gerçek 3D
-     * dönüşü. Boş alanlar burada `null` — Laravel'in
+     * dönüşü. Boş alanlar burada `null`. Laravel'in
      * `ConvertEmptyStringsToNull` middleware'inin bıraktığı hâl. Banka bu
      * alanları hash'e boş dizgi olarak kattığı için driver da öyle
-     * saymalıdır; atlarsa imza hiçbir zaman tutmaz.
+     * saymalıdır. Atlarsa imza hiçbir zaman tutmaz.
      */
     it('gerçek dönüşün ver3 hash’ini doğrular', function () {
         $payload = [
@@ -417,9 +417,9 @@ describe('NestPay gerçek banka dönüşü', function () {
 
 describe('NestPay işlem modu', function () {
     /*
-     * NestPay `Mode` alanı `P` (canlı) ve `T` (test) değerlerini alır; `T`
+     * NestPay `Mode` alanı `P` (canlı) ve `T` (test) değerlerini alır. `T`
      * gönderilen işlem bankaya ulaşır ama finansal kayda geçmez. Alan sabit
-     * `P` yazılıydı, `test_mode` yapılandırması hiç okunmuyordu — canlı bir
+     * `P` yazılıydı, `test_mode` yapılandırması hiç okunmuyordu. Canlı bir
      * terminale test kastıyla bağlanan gerçek tahsilat yapıyordu.
      *
      * İki değerin de kabul edildiği Ziraat test terminalinde doğrulandı.
@@ -451,9 +451,9 @@ describe('PayFor gerçek banka dönüşü', function () {
     /*
      * QNB'nin demo test ortamından 2026-08-10'da gelen gerçek 3D dönüşü.
      * Banka bu payload için `ResponseHash` olarak
-     * `fb/2h133EqJX95AKSFe3AsIcZj8=` üretti; aşağıdaki formül onunla birebir
-     * eşleşiyor. `AuthCode` dönüşte `null` — Laravel'in
-     * `ConvertEmptyStringsToNull` middleware'inin bıraktığı hâl; banka bunu
+     * `fb/2h133EqJX95AKSFe3AsIcZj8=` üretti. Aşağıdaki formül onunla birebir
+     * eşleşiyor. `AuthCode` dönüşte `null`. Laravel'in
+     * `ConvertEmptyStringsToNull` middleware'inin bıraktığı hâl. Banka bunu
      * hash'e boş dizgi olarak kattığı için driver da öyle saymalıdır.
      */
     it('bankanın ürettiği ResponseHash ile birebir eşleşir', function () {
@@ -482,7 +482,7 @@ describe('PayFor gerçek banka dönüşü', function () {
             'username' => 'QNB_API_KULLANICI',
         ]);
 
-        // Tek alan değişti: onaylanmamış işlem onaylanmış gibi gösteriliyor.
+        // Tek alan değişti. Onaylanmamış işlem onaylanmış gibi gösteriliyor.
         $eslesti = CallsProtected::call($gateway, 'checkCallbackHash', [
             'OrderId' => 'TEST-ZLMWAIKANW',
             'AuthCode' => null,

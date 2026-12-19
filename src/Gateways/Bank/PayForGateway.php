@@ -21,11 +21,11 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * PayFor (Finansbank / Enpara / Ziraat Katılım) Sanal POS Driver'ı
  *
- * Protokol özeti:
- *   - 3D formu düz alanlardan oluşur; imza sha1 + base64'tür ve alanlar
- *     ayraçsız birleştirilir: MbrId + OrderId + PurchAmount + OkUrl +
+ * Protokol özeti.
+ *   - 3D formu düz alanlardan oluşur. İmza sha1 + base64'tür ve alanlar
+ *     ayraçsız birleştirilir. MbrId + OrderId + PurchAmount + OkUrl +
  *     FailUrl + TxnType + InstallmentCount + Rnd + secretKey.
- *   - Dönüş imzası farklı bir alan sırası kullanır: MerchantId + secretKey +
+ *   - Dönüş imzası farklı bir alan sırası kullanır. MerchantId + secretKey +
  *     OrderId + AuthCode + ProcReturnCode + 3DStatus + ResponseRnd + UserCode.
  *   - Provizyon `PayforRequest` kök elemanlı XML ile yapılır ve 3D dönüşünde
  *     gelen `RequestGuid` üzerinden tamamlanır.
@@ -35,10 +35,10 @@ class PayForGateway extends AbstractBankGateway implements SupportsCancellation,
     /** Başarılı işlem kodu. */
     protected const SUCCESS_CODE = '00';
 
-    /** MOTO: 0 => e-ticaret işlemi. */
+    /** MOTO 0 => e-ticaret işlemi. */
     protected const MOTO = '0';
 
-    /** Üye işyeri grup numarası; PayFor kurulumlarında sabittir. */
+    /** Üye işyeri grup numarası. PayFor kurulumlarında sabittir. */
     protected const DEFAULT_MBR_ID = '5';
 
     /**
@@ -83,7 +83,7 @@ class PayForGateway extends AbstractBankGateway implements SupportsCancellation,
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['ResponseHash']);
@@ -115,15 +115,15 @@ class PayForGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
+     * PayFor'da `SecureType` alanı imzaya dâhil değildir. Model yalnızca
+     * sipariş bağlamından (`order['payment_model']`) okunur, verilmemişse
+     * klasik 3D Secure varsayılır ve provizyona gidilir.
+     *
      * @param  array<string, mixed>  $payload
      */
     protected function paymentModelOf(array $payload): string
     {
-        return match ($this->pick($payload, ['SecureType'])) {
-            '3DPay' => CreatePaymentData::MODEL_3D_PAY,
-            '3DHost' => CreatePaymentData::MODEL_3D_HOST,
-            default => CreatePaymentData::MODEL_3D_SECURE,
-        };
+        return CreatePaymentData::MODEL_3D_SECURE;
     }
 
     /**
@@ -265,7 +265,7 @@ class PayForGateway extends AbstractBankGateway implements SupportsCancellation,
             return StatusResponse::notFound($orderId, $response);
         }
 
-        // PayFor iade edilmiş tutarı ayrı bir alanda bildirir; sıfırdan
+        // PayFor iade edilmiş tutarı ayrı bir alanda bildirir. Sıfırdan
         // büyükse işlem en azından kısmen iade edilmiş demektir.
         $refunded = $this->pick($response, ['RefundedAmount', 'ReturnedAmount']);
         $refundedMoney = $refunded !== null && (float) $refunded > 0
@@ -401,7 +401,7 @@ class PayForGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
-     * İşlem tipi: normal satış `Auth`, ön provizyon `PreAuth`.
+     * İşlem tipi. Normal satış `Auth`, ön provizyon `PreAuth`.
      */
     protected function txType(CreatePaymentData $data): string
     {

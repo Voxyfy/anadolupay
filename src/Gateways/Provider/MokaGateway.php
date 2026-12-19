@@ -19,6 +19,7 @@ use Voxyfy\AnadoluPay\DTO\RefundResponse;
 use Voxyfy\AnadoluPay\DTO\StatusResponse;
 use Voxyfy\AnadoluPay\DTO\VerificationResponse;
 use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
+use Voxyfy\AnadoluPay\Exceptions\InvalidSignatureException;
 use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 use Voxyfy\AnadoluPay\Gateways\Bank\AbstractBankGateway;
 use Voxyfy\AnadoluPay\Support\Bank\OrderStatus;
@@ -28,21 +29,21 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Moka United Driver'ı
  *
  * Moka JSON-POST üzerinden çalışır ve her istekte kimlik bilgilerini
- * `PaymentDealerAuthentication` bloğunda taşır:
+ * `PaymentDealerAuthentication` bloğunda taşır.
  *
  *     CheckKey = sha256( DealerCode + "MK" + Username + "PD" + Password )
  *
- * Bu anahtar isteğe göre değişmez; sabittir. Yani CheckKey bir istek
- * imzası değil, bir kimlik doğrulama parolasıdır — gövdeyi korumaz.
+ * Bu anahtar isteğe göre değişmez. Sabittir. Yani CheckKey bir istek
+ * imzası değil, bir kimlik doğrulama parolasıdır. Gövdeyi korumaz.
  *
  * **3D dönüşünün tuhaflığı:** Moka ödemenin başarılı olup olmadığını ayrı
  * bir alanda bildirmez. `DoDirectPaymentThreeD` yanıtındaki `CodeForHash`
  * değerinin sonuna `T` (başarılı) veya `F` (başarısız) eklenip sha256'sı
  * alınır ve sonuç `hashValue` olarak POST edilir. Dönüşteki `resultCode`
- * başarılı işlemlerde **boş gelir**; sonucu okumanın tek yolu hash'tir.
+ * başarılı işlemlerde **boş gelir**. Sonucu okumanın tek yolu hash'tir.
  *
  * Bu yüzden `CodeForHash` ödeme başlatılırken saklanmalı ve `verify()`
- * çağrılırken `order['code_for_hash']` içinde geri verilmelidir:
+ * çağrılırken `order['code_for_hash']` içinde geri verilmelidir.
  *
  *     $response = AnadoluPay::driver('moka')->createPayment($data);
  *     $codeForHash = $response->raw['code_for_hash'];   // siparişle birlikte saklayın
@@ -55,8 +56,8 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Tutarlar ondalık sayı olarak gönderilir (`27.50`), para birimi ISO kodu
  * değil Moka'nın kendi kısaltmasıdır (`TL`).
  *
- * Kaynak: https://developer.mokaunited.com — dokümantasyonun tamamı
- * herkese açıktır; hash algoritması oradaki test vektörüyle doğrulanmıştır.
+ * Kaynak https://developer.mokaunited.com. Dokümantasyonun tamamı
+ * herkese açıktır. Hash algoritması oradaki test vektörüyle doğrulanmıştır.
  */
 class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowledgement, SupportsBinQuery, SupportsCancellation, SupportsOrderHistory, SupportsPreAuthorization, SupportsStatusQuery
 {
@@ -91,7 +92,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
             success: true,
             paymentId: $data->orderId,
             redirectUrl: $url,
-            // CodeForHash saklanmalıdır; dönüş sonucunu doğrulamanın tek yolu.
+            // CodeForHash saklanmalıdır. Dönüş sonucunu doğrulamanın tek yolu.
             raw: $response + ['code_for_hash' => $codeForHash],
         );
     }
@@ -147,7 +148,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
             'CvcNumber' => $card->cvv,
             'Amount' => $this->amount($data->money()),
             'Currency' => $this->currency($data->currency),
-            // Peşin satışta 0 gönderilir; taksit 2-12 arasındadır.
+            // Peşin satışta 0 gönderilir. Taksit 2-12 arasındadır.
             'InstallmentNumber' => $data->installments() > 1 ? $data->installments() : 0,
             'ClientIP' => $data->clientIp(),
             'OtherTrxCode' => $data->orderId,
@@ -188,8 +189,9 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
     /**
      * Dönüş doğrulaması.
      *
-     * `CodeForHash` dönüşte gelmediği için sipariş bağlamından alınır ve
-     * hash kontrolüne dâhil edilmek üzere yüke eklenir.
+     * `CodeForHash` callback yüküne katılmaz. Doğrudan sipariş bağlamından
+     * okunur. Aksi hâlde callback içinde gelen eş adlı ya da farklı harf
+     * düzenli bir alan sunucunun sakladığı değeri gölgeleyebilir.
      */
     protected function performVerify(VerifyPaymentData $data): VerificationResponse
     {
@@ -203,50 +205,55 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
             );
         }
 
-        return parent::performVerify(new VerifyPaymentData(
-            payload: $data->payload + ['CodeForHash' => $codeForHash],
-            headers: $data->headers,
-            rawBody: $data->rawBody,
-            order: $data->order,
-        ));
+        $payload = $data->payload;
+        $incoming = $this->pick($payload, ['hashValue']);
+
+        $approved = $incoming !== null && hash_equals($this->resultHash($codeForHash, 'T'), $incoming);
+        $declined = $incoming !== null && hash_equals($this->resultHash($codeForHash, 'F'), $incoming);
+
+        // Dönüşteki `hashValue` iki geçerli değerden biri olmalıdır. Bunlar başarı (`T`)
+        // veya başarısızlık (`F`) değerleridir. Hiçbirine uymuyorsa yük değiştirilmiştir.
+        if ($this->config->verifyHash && ! $approved && ! $declined) {
+            throw new InvalidSignatureException($this->config->bank, [
+                'reason' => 'hash_mismatch',
+                'order_id' => $this->extractOrderId($payload),
+            ]);
+        }
+
+        if (! $approved) {
+            return new VerificationResponse(
+                success: false,
+                paymentId: $this->pick($payload, ['trxCode']) ?? $this->extractOrderId($payload),
+                status: 'failed',
+                raw: ['callback' => $payload],
+            );
+        }
+
+        return $this->mapCallbackResponse($payload);
     }
 
     /**
-     * Dönüşteki `hashValue` iki geçerli değerden biri olmalıdır: başarı (`T`)
-     * veya başarısızlık (`F`). Hiçbirine uymuyorsa yük değiştirilmiştir.
+     * `performVerify()` kendi akışını yürüttüğü için bu yol kullanılmaz.
      *
      * @param  array<string, mixed>  $payload
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        $incoming = $this->pick($payload, ['hashValue']);
-        $codeForHash = $this->pick($payload, ['CodeForHash']);
-
-        if ($incoming === null || $codeForHash === null) {
-            return false;
-        }
-
-        return hash_equals($this->resultHash($codeForHash, 'T'), $incoming)
-            || hash_equals($this->resultHash($codeForHash, 'F'), $incoming);
+        return false;
     }
 
     /**
+     * `performVerify()` kendi akışını yürüttüğü için bu yol kullanılmaz.
+     *
      * @param  array<string, mixed>  $payload
      */
     protected function is3dAuthSuccess(array $payload): bool
     {
-        $incoming = $this->pick($payload, ['hashValue']);
-        $codeForHash = $this->pick($payload, ['CodeForHash']);
-
-        if ($incoming === null || $codeForHash === null) {
-            return false;
-        }
-
-        return hash_equals($this->resultHash($codeForHash, 'T'), $incoming);
+        return false;
     }
 
     /**
-     * Moka provizyonu kendisi tamamlar; ikinci bir istek yoktur.
+     * Moka provizyonu kendisi tamamlar. İkinci bir istek yoktur.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -302,12 +309,12 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
      *
      * **Bu bir iade _talebi_ oluşturur, iadeyi anında gerçekleştirmez.**
      * Moka yanıtta `RefundRequestId` döner ve ödemenin durumu hemen
-     * değişmez: gerçek test servisinde talep kabul edildikten sonra sipariş
+     * değişmez. Gerçek test servisinde talep kabul edildikten sonra sipariş
      * `paid` kalmış, `RefAmount` 0 görünmüştür. Talep Moka tarafında
      * işlendikçe durum değişir.
      *
      * Aynı gün (22.00'ye kadar) parayı geri vermek istiyorsanız
-     * `cancel()` kullanın — o `DoVoid` ucuna gider ve işlemi anında iptal
+     * `cancel()` kullanın. O `DoVoid` ucuna gider ve işlemi anında iptal
      * eder.
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
@@ -362,7 +369,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
     /**
      * Ödeme durumu.
      *
-     * Moka'da durum iki alanın birleşimidir: `PaymentStatus` işlemin ne
+     * Moka'da durum iki alanın birleşimidir. `PaymentStatus` işlemin ne
      * olduğunu (ön provizyon / ödeme / iptal / iade), `TrxStatus` ise
      * başarılı olup olmadığını söyler. İkisi ayrı ayrı okunursa başarısız
      * bir ödeme "ödendi" görünür.
@@ -445,7 +452,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
 
     /**
      * Moka bildirimin işlendiğini yalnızca düz metin `OK` yanıtıyla kabul
-     * eder; başka bir gövde gelirse bildirimi iki kez daha tekrarlar.
+     * eder. Başka bir gövde gelirse bildirimi iki kez daha tekrarlar.
      */
     public function webhookAcknowledgement(bool $handled): string
     {
@@ -476,19 +483,19 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
     }
 
     /**
-     * İşlem referansı: Moka'nın kendi numarası ya da bizim sipariş numaramız.
+     * İşlem referansı. Moka'nın kendi numarası ya da bizim sipariş numaramız.
      *
      * Moka sayısal olmayan referansları kendi `VirtualPosOrderId` biçiminde
-     * beklemez; bu yüzden `ORDER-` ile başlayan değerler Moka'nın numarası,
+     * beklemez. Bu yüzden `ORDER-` ile başlayan değerler Moka'nın numarası,
      * diğerleri satıcı sipariş numarası (`OtherTrxCode`) sayılır.
      *
      * @return array<string, string>
      */
     protected function reference(string $id, ?string $virtualPosOrderId = null): array
     {
-        // Moka'nın işlem kodu biçimi kuruluma göre değişiyor: dokümanda
+        // Moka'nın işlem kodu biçimi kuruluma göre değişiyor. Dokümanda
         // `ORDER-…`, gerçek bir test bayisinde `Test-df91b14d-…` görüldü.
-        // Bu yüzden biçime bakarak tahmin etmiyoruz — verilen değer sizin
+        // Bu yüzden biçime bakarak tahmin etmiyoruz. Verilen değer sizin
         // sipariş numaranız sayılır, Moka'nın kodu ayrıca bildirilir.
         return $virtualPosOrderId !== null && $virtualPosOrderId !== ''
             ? ['VirtualPosOrderId' => $virtualPosOrderId, 'OtherTrxCode' => '']
@@ -538,7 +545,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
     /**
      * Moka tutarları ondalık sayı olarak bekler (`27.50`).
      *
-     * Değer kuruş cinsinden tam sayıdan üretilir; ödeme yolunda float
+     * Değer kuruş cinsinden tam sayıdan üretilir. Ödeme yolunda float
      * aritmetiği yapılmaz.
      */
     protected function amount(Money $money): float
@@ -590,7 +597,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
      * Kimlik bloğunu ekleyip isteği gönderir ve `Data` zarfını açar.
      *
      * Servislerin çoğu istek gövdesini `PaymentDealerRequest` altında
-     * bekler ama hepsi değil: BIN sorgusu `BankCardInformationRequest`
+     * bekler ama hepsi değil. BIN sorgusu `BankCardInformationRequest`
      * ister ve yanlış sarmalayıcıya `InvalidRequest` döner.
      *
      * @param  array<string, mixed>  $request
@@ -616,7 +623,7 @@ class MokaGateway extends AbstractBankGateway implements ProvidesWebhookAcknowle
         $resultCode = $this->pick($response, ['ResultCode']);
 
         // Moka isteği hiç işleyemediyse Data null gelir ve hata kodu
-        // dış zarfta durur; bunu "banka reddetti" ile karıştırmamak gerekir.
+        // dış zarfta durur. Bunu "banka reddetti" ile karıştırmamak gerekir.
         if ($resultCode !== null && $resultCode !== self::RESULT_SUCCESS) {
             throw new PaymentFailedException(
                 message: $this->pick($response, ['ResultMessage']) ?? $resultCode,

@@ -23,12 +23,12 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Paycell (Turkcell) Driver'ı
  *
- * Protokol özeti:
+ * Protokol özeti.
  *   - Kart bilgisi ödeme ucuna hiç gitmez. Önce ayrı bir uçta
  *     (`getCardTokenSecure`) karttan bir `cardToken` alınır, ödeme o token
- *     ile yapılır. Bu yüzden iki ayrı taban adres vardır: token ucu ve
+ *     ile yapılır. Bu yüzden iki ayrı taban adres vardır. Token ucu ve
  *     provizyon ucu.
- *   - İmza iki aşamalıdır ve **tamamı büyük harfe çevrilerek** hesaplanır:
+ *   - İmza iki aşamalıdır ve **tamamı büyük harfe çevrilerek** hesaplanır.
  *
  *       securityData = base64( sha256( UPPER( applicationPwd + applicationName ) ) )
  *       hashData     = base64( sha256( UPPER( applicationName + transactionId
@@ -36,15 +36,15 @@ use Voxyfy\AnadoluPay\Support\Money;
  *                                             + [responseCode] + [cardToken]
  *                                             + secureCode + securityData ) ) )
  *
- *     İstekte `responseCode` ve `cardToken` yoktur; yanıt imzasında ikisi de
+ *     İstekte `responseCode` ve `cardToken` yoktur. Yanıt imzasında ikisi de
  *     araya girer. Büyük harfe çevirme adımı atlanırsa imza hiçbir zaman
- *     tutmaz — bu, Paycell'in en sık düşülen tuzağıdır.
- *   - `transactionId` 20 hane olmalıdır; kısa gönderildiğinde sağlayıcı
+ *     tutmaz. Bu, Paycell'in en sık düşülen tuzağıdır.
+ *   - `transactionId` 20 hane olmalıdır. Kısa gönderildiğinde sağlayıcı
  *     `80003 transactionId bos ya da formati dogru degil` döndürür (ölçüldü).
  *   - `transactionDateTime` biçimi `yyyyMMddHHmmssSSS`'tir (17 hane).
  *   - Tutarlar kuruş cinsindendir, başarı kodu `0`dır.
  *   - Paycell abone tabanlı çalıştığı için isteklerde bir `msisdn` alanı
- *     bulunur; kart ödemelerinde üye işyerine tanımlı numara kullanılır.
+ *     bulunur. Kart ödemelerinde üye işyerine tanımlı numara kullanılır.
  */
 class PaycellGateway extends AbstractBankGateway implements SupportsCancellation, SupportsPreAuthorization, SupportsStatusQuery
 {
@@ -57,7 +57,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     protected const TRANSACTION_TYPE = 'AUTH';
 
     /**
-     * Kart ödemesi iki adımdır: önce kart token'a çevrilir, sonra ödeme
+     * Kart ödemesi iki adımdır. Önce kart token'a çevrilir, sonra ödeme
      * yapılır. 3D'de araya oturum açma ve doğrulama sayfası girer.
      */
     protected function performCreatePayment(CreatePaymentData $data): PaymentResponse
@@ -76,7 +76,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
             formAction: $this->config->endpoint('gateway_3d'),
             formFields: [
                 'threeDSessionId' => $sessionId,
-                // Paycell dönüşte yalnızca bu adrese yönlendirir; oturum
+                // Paycell dönüşte yalnızca bu adrese yönlendirir. Oturum
                 // kimliğini gövdede taşımaz. Bu yüzden `threeDSessionId` ve
                 // `msisdn` sorgu dizgisine konur, aksi hâlde `verify()`
                 // hangi işlemi sorgulayacağını bilemez.
@@ -105,7 +105,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
      * Kart bilgisini token'a çevirir.
      *
      * Bu istek provizyon ucuna değil, ayrı bir ödeme yönetimi ucuna gider.
-     * Yanıt imzası doğrulanır: sağlayıcının ürettiği `hashData`, aynı
+     * Yanıt imzası doğrulanır. Sağlayıcının ürettiği `hashData`, aynı
      * formülle yeniden hesaplanıp karşılaştırılır.
      *
      * @throws PaymentFailedException Token alınamazsa
@@ -158,9 +158,9 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     /**
      * Token yanıtının imzasını doğrular.
      *
-     * `hashData` yanıtın **kökünde** gelir, `header` içinde değil; imzalanan
+     * `hashData` yanıtın **kökünde** gelir, `header` içinde değil. İmzalanan
      * alanlar ise `header` altındadır. Ayrıca sağlayıcı yanıtta kendi
-     * `transactionId` değerini döndürür — imza istekte gönderilenle değil,
+     * `transactionId` değerini döndürür. İmza istekte gönderilenle değil,
      * yanıtta gelenle hesaplanır (test ortamında ölçüldü).
      *
      * @param  array<string, mixed>  $response
@@ -220,7 +220,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * 3D dönüşü: önce oturum sonucu sorgulanır, doğrulama başarılıysa
+     * 3D dönüşü. Önce oturum sonucu sorgulanır, doğrulama başarılıysa
      * ödeme aynı oturum kimliğiyle finansallaştırılır.
      */
     protected function performVerify(VerifyPaymentData $data): VerificationResponse
@@ -255,12 +255,36 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
             );
         }
 
+        $orderAmount = $data->order('amount');
+        $callbackAmount = $this->pick($payload, ['amount']);
+
+        if ($orderAmount !== null && $orderAmount !== '') {
+            $expectedAmount = $orderAmount instanceof Money
+                ? $this->formatAmount($orderAmount)
+                : (string) $orderAmount;
+            $this->assertOrderFieldMatches('amount', $expectedAmount, $callbackAmount);
+            $amount = $expectedAmount;
+        } else {
+            $amount = $callbackAmount ?? '';
+        }
+
+        $orderCurrency = $data->order('currency');
+        $callbackCurrency = $this->pick($payload, ['currency']);
+
+        if (is_string($orderCurrency) && $orderCurrency !== '') {
+            $expectedCurrency = strtoupper($orderCurrency);
+            $this->assertOrderFieldMatches('currency', $expectedCurrency, $callbackCurrency !== null ? strtoupper($callbackCurrency) : null);
+            $currency = $expectedCurrency;
+        } else {
+            $currency = $callbackCurrency ?? 'TRY';
+        }
+
         $provision = $this->post('provision', $this->accountData() + [
             'msisdn' => $this->msisdn(null, $data->order('msisdn')),
             'merchantCode' => $this->config->merchantId,
             'referenceNumber' => $this->referenceNumber($data->order('order_id') ?? $this->extractOrderId($payload)),
-            'amount' => (string) ($data->order('amount') ?? $this->pick($payload, ['amount'], '') ?? ''),
-            'currency' => (string) ($data->order('currency') ?? 'TRY'),
+            'amount' => $amount,
+            'currency' => $currency,
             'paymentType' => 'SALE',
             'threeDSessionId' => $sessionId,
         ]);
@@ -269,7 +293,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * 3D'siz doğrudan ödeme: token alınır ve hemen finansallaştırılır.
+     * 3D'siz doğrudan ödeme. Token alınır ve hemen finansallaştırılır.
      */
     protected function nonSecurePayment(CreatePaymentData $data): PaymentResponse
     {
@@ -320,7 +344,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     /**
      * Gün içi işlem iptali.
      *
-     * Paycell iptali yalnızca aynı gün kabul eder; sonraki günlerde iade
+     * Paycell iptali yalnızca aynı gün kabul eder. Sonraki günlerde iade
      * kullanılmalıdır.
      */
     public function cancel(RefundPaymentData $data): RefundResponse
@@ -440,7 +464,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * İstek imzası — yanıt alanları yoktur.
+     * İstek imzası. Yanıt alanları yoktur.
      */
     protected function requestHash(string $transactionId, string $dateTime): string
     {
@@ -448,7 +472,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * Yanıt imzası — araya `responseCode` ve `cardToken` girer.
+     * Yanıt imzası. Araya `responseCode` ve `cardToken` girer.
      */
     protected function responseHash(string $transactionId, string $dateTime, string $responseCode, string $cardToken): string
     {
@@ -515,7 +539,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * Paycell abone numarası ister; kart ödemelerinde üye işyerine tanımlı
+     * Paycell abone numarası ister. Kart ödemelerinde üye işyerine tanımlı
      * numara kullanılır.
      */
     protected function msisdn(?CreatePaymentData $data = null, mixed $override = null): string
@@ -534,7 +558,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * Referans numarası 20 hanedir; sipariş numarası kısaysa soldan sıfırla
+     * Referans numarası 20 hanedir. Sipariş numarası kısaysa soldan sıfırla
      * doldurulur, uzunsa sessizce kesmek yerine hata verilir.
      *
      * @throws PaymentFailedException Sipariş numarası 20 haneye sığmıyorsa
@@ -560,7 +584,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     /**
      * 20 haneli benzersiz işlem numarası.
      *
-     * Rakamlar tek tek üretilir: 20 haneli bir sayıyı tam sayı olarak
+     * Rakamlar tek tek üretilir. 20 haneli bir sayıyı tam sayı olarak
      * tutmaya çalışmak 64 bitte taşar ve bilimsel gösterime düşer.
      */
     protected function transactionId(): string
@@ -575,7 +599,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * `yyyyMMddHHmmssSSS` — 17 hane.
+     * `yyyyMMddHHmmssSSS`. 17 hane.
      */
     protected function transactionDateTime(): string
     {
@@ -646,7 +670,7 @@ class PaycellGateway extends AbstractBankGateway implements SupportsCancellation
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Paycell 3D dönüşünde imza taşımaz; doğrulama oturum sorgusuyla
+        // Paycell 3D dönüşünde imza taşımaz. Doğrulama oturum sorgusuyla
         // yapılır (bkz. performVerify).
         return true;
     }

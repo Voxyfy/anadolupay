@@ -2,6 +2,42 @@
 
 `voxyfy/anadolupay` üzerindeki tüm kayda değer değişiklikler bu dosyada tutulur.
 
+## Yayımlanmamış
+
+### Yeni sürücü — Stripe
+
+- `stripe` sürücüsü eklendi (`StripeGateway`): Stripe Checkout Sessions
+  (`3d_host`), sunucu taraflı oturum doğrulaması, tam ve kısmi iade,
+  yakalanmamış ödeme iptali, ön provizyon ve kapama, durum sorgusu,
+  sıfır/üç ondalıklı para birimi dönüşümü ve ham gövde üzerinden
+  `Stripe-Signature` webhook doğrulaması. Ek SDK bağımlılığı gerektirmez.
+
+### Güvenlik sıkılaştırmaları
+
+- Alan listesiyle imza doğrulayan sürücülerde (Garanti, InterPos, Akbank POS,
+  Tosla, PosNet v1) zorunlu alan kümesi ve yasaklı alan kontrolü eklendi;
+  callback yükünde aynı alanın farklı harf düzenleriyle tekrarlanması reddedilir.
+- Ödeme modeli tespiti sıkılaştırıldı: `VerifyPaymentData.order['payment_model']`
+  önceliklidir; callback'teki model alanı yalnızca imzalı listede yer alıyorsa
+  dikkate alınır, aksi hâlde klasik 3D (provizyon) yolu seçilir. PayFor ve
+  Paratika'da model yalnızca sipariş bağlamından okunur.
+- Moka doğrulaması `CodeForHash` değerini callback yüküne katmadan doğrudan
+  sipariş bağlamından okur.
+- Provizyon yollarında sipariş bağlamında `amount`, `currency` veya
+  `installment` verilmişse değerler bağlamdan alınır ve callback değeriyle
+  uyuşmazlık reddedilir.
+- `fake` sürücüsü yalnızca `local` ve `testing` ortamlarında çözümlenir.
+- PosNet form alanı XML logları `scrubBody()` üzerinden geçirilir; temizleyiciye
+  eksik hassas alan adları, JSON sayısal değer maskelemesi ve boşluklu/tireli
+  kart numarası maskelemesi eklendi.
+- iyzico doğrulayıcısı boş `secret_key` değerini reddeder ve imza uyuşmazlığı
+  hata bağlamından beklenen imza çıkarıldı.
+- Tutar verilmeden yapılan iadelerde (Garanti, PosNet, PayTR, Param) varsayılan
+  tutar gönderilmek yerine açık hata verilir; Garanti'de 1 kuruş varsayımı
+  yalnızca iptal dalında kalır.
+- `Xml::decode()` DTD/ENTITY bildirimlerini reddeder ve hata bağlamındaki
+  gövdeyi `SensitiveDataScrubber::scrubBody()` ile maskeler.
+
 ## v1.1.7 - 2026-11-09
 
 ### Callback doğrulama sıkılaştırması

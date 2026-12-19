@@ -16,8 +16,8 @@ use Voxyfy\AnadoluPay\Tests\Support\CallsProtected;
 
 /**
  * InterPos (DenizBank) ve PayFor (QNB / Ziraat Katılım) benzer bir
- * protokol kullanır: düz alanlar, sha1+base64 imza, ayraçsız birleşim.
- * Aradaki farklar — InterPos form-encoded, PayFor XML — burada kilitlenir.
+ * protokol kullanır. Düz alanlar, sha1+base64 imza, ayraçsız birleşim.
+ * Aradaki farklar (InterPos form-encoded, PayFor XML) burada kilitlenir.
  */
 describe('InterPos (DenizBank)', function () {
     beforeEach(function () {
@@ -30,7 +30,7 @@ describe('InterPos (DenizBank)', function () {
         expect($fields['ShopCode'])->toBe('MERCHANT1')
             ->and($fields['TxnType'])->toBe('Auth')
             ->and($fields['SecureType'])->toBe('3DModel')
-            // InterPos tutarı doğal gösterimle bekler: 199.9, "199.90" değil
+            // InterPos tutarı doğal gösterimle bekler. 199.9, "199.90" değil
             ->and($fields['PurchAmount'])->toBe('199.9')
             ->and($fields['Currency'])->toBe('949')
             // Tek çekimde taksit alanı boş
@@ -52,8 +52,13 @@ describe('InterPos (DenizBank)', function () {
     });
 
     it('dönüş imzasını HASHPARAMS alanına göre doğrular', function () {
-        $payload = ['OrderId' => 'ORDER-1', 'ProcReturnCode' => '00', 'HASHPARAMS' => 'OrderId:ProcReturnCode'];
-        $payload['HASH'] = base64_encode(hash('sha1', 'ORDER-1'.'00'.'SECRETKEY', true));
+        $payload = [
+            'OrderId' => 'ORDER-1',
+            '3DStatus' => '1',
+            'ProcReturnCode' => '00',
+            'HASHPARAMS' => 'OrderId:3DStatus:ProcReturnCode',
+        ];
+        $payload['HASH'] = base64_encode(hash('sha1', 'ORDER-1'.'1'.'00'.'SECRETKEY', true));
 
         expect(CallsProtected::call($this->gateway, 'checkCallbackHash', $payload))->toBeTrue();
     });
@@ -107,7 +112,7 @@ describe('InterPos (DenizBank)', function () {
         $status = $this->gateway->status('ORDER-1');
 
         expect($status->found)->toBeTrue()
-            // VoidDate boş tarih; iptal değil iade sayılmalı
+            // VoidDate boş tarih. İptal değil iade sayılmalı
             ->and($status->isRefunded())->toBeTrue()
             ->and($status->refundedAmount?->minorUnits)->toBe(4990)
             ->and($status->amount?->minorUnits)->toBe(19990);
@@ -144,7 +149,7 @@ describe('PayFor (QNB / Ziraat Katılım)', function () {
             ->and($fields['SecureType'])->toBe('3DModel')
             ->and($fields['TxnType'])->toBe('Auth')
             ->and($fields['PurchAmount'])->toBe('199.9')
-            // PayFor tek çekimde '0' bekler; NestPay'in boş dizgisinden farklı
+            // PayFor tek çekimde '0' bekler. NestPay'in boş dizgisinden farklı
             ->and($fields['InstallmentCount'])->toBe('0')
             ->and($fields['Currency'])->toBe('949')
             ->and($fields['Hash'])->toMatch('#^[A-Za-z0-9+/]{27}=$#');
@@ -194,12 +199,15 @@ describe('PayFor (QNB / Ziraat Katılım)', function () {
 
         $gateway = BankTestConfig::make(PayForGateway::class, ['verify_hash' => false]);
 
-        $result = $gateway->verify(new VerifyPaymentData([
-            'OrderId' => 'ORDER-1',
-            '3DStatus' => '1',
-            'SecureType' => '3DPay',
-            'ProcReturnCode' => '00',
-        ]));
+        $result = $gateway->verify(new VerifyPaymentData(
+            payload: [
+                'OrderId' => 'ORDER-1',
+                '3DStatus' => '1',
+                'SecureType' => '3DPay',
+                'ProcReturnCode' => '00',
+            ],
+            order: ['payment_model' => CreatePaymentData::MODEL_3D_PAY],
+        ));
 
         expect($result->success)->toBeTrue();
         Http::assertNothingSent();

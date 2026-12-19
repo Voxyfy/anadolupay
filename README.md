@@ -112,6 +112,7 @@ Her driver aynı ölçüde doğrulanmış değil. Bu tablo hangisinin nereye kad
 | `yapikredi` (PosNet) | **Kısmen ölçüldü** | 2026-08-10, `setmpos.ykb.com` — şifreleme, 3D form, bankanın ACS sayfası ve `oosResolveMerchantData` gerçek ortamda geçildi; dönüş MAC'i bankanın ürettiğiyle birebir eşleşti ve test vektörü olarak kilitlendi. Finansallaştırma ölçülemedi: banka IP tanımlaması istiyor (`0148 UNAUTHORIZED REQUEST`) ve yayınlanmış test kartlarının hepsi eskimiş |
 | `denizbank` (InterPos) | Dokümana göre | 3D form imzası bağımsız bir implementasyonla birebir aynı; ölçüm yapılamadı — test ortamı IP tanımlaması istiyor ve test üye işyeri bilgileri yayınlanmıyor |
 | `tami` | Dokümana göre — **çelişkili** | dev.tami.com.tr dokümantasyonundan uygulandı, sandbox kimliği henüz yok. `securityHash` formülü için doküman kendi içinde çelişkili (bkz. [Tami](#tami)); iade/iptal aynı uca gidiyor, ön provizyon kapama ucu tahmin |
+| `stripe` | Dokümana göre (gerçek hesapla denenmedi) | docs.stripe.com/api referansından uygulandı. Checkout Sessions (`3d_host`), PaymentIntents (iptal, ön provizyon/kapama, durum), Refunds ve `Stripe-Signature` webhook doğrulaması. Gerçek Stripe test hesabıyla henüz denenmedi |
 | Diğer banka driver'ları | Dokümana göre | Banka entegrasyon dokümanları |
 
 ### iyzico'da tam olarak ne doğrulandı
@@ -248,6 +249,7 @@ uygulandığını gösterir, çalıştığını değil:
 | `paratika` | Paratika (Payten) | ⏳ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
 | `paycell` | Paycell (Turkcell) | ◐ | ✅ | — | — | ✅ | ✅ | ✅ |
 | `iyzico` | iyzico | ✅ | ✅ | — | — | — | — | — |
+| `stripe` | Stripe | ⏳ | — | — | ✅ | — | ✅ | ✅ |
 | `fake` | geliştirme için sahte driver | — | — | — | — | ✅ | ✅ | — |
 
 **Aynı bankanın iki driver'ı varsa** ikisi de gerçektir; hangisinin
@@ -1278,6 +1280,48 @@ TAMI_PAYMENT_API=https://sandbox-paymentapi.tami.com.tr
   (`/payment/reverse`) gidiyor; ikisi arasında protokol seviyesinde bir
   fark bulunamadı.
 
+## Stripe
+
+Stripe sürücüsü ek bir SDK bağımlılığı olmadan doğrudan Stripe REST API ile
+çalışır. Yalnızca barındırılan ödeme sayfası (`3d_host`) desteklenir. Ön
+provizyonda (`capture_method=manual`) tamamlanmış oturum `unpaid` dönse de
+`verify()` bağlı `PaymentIntent` kaydının `requires_capture` olduğunu
+sunucudan teyit eder.
+
+```env
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+STRIPE_API_VERSION=2024-06-20
+```
+
+```php
+use Voxyfy\AnadoluPay\DTO\CreatePaymentData;
+use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
+use Voxyfy\AnadoluPay\Facades\AnadoluPay;
+
+$response = AnadoluPay::driver('stripe')->createPayment(new CreatePaymentData(
+    amount: 199.90,
+    orderId: 'SIP-1001',
+    currency: 'TRY',
+    successUrl: 'https://ornek.test/odeme/tamam?session_id={CHECKOUT_SESSION_ID}',
+    failUrl: 'https://ornek.test/odeme/iptal',
+    paymentModel: CreatePaymentData::MODEL_3D_HOST,
+));
+
+// Kullanıcıyı $response->redirectUrl adresine yönlendirin.
+// Dönüşte oturumu sunucudan teyit edin.
+$verification = AnadoluPay::driver('stripe')->verify(new VerifyPaymentData(
+    payload: $request->all(),
+    headers: $request->headers->all(),
+    rawBody: $request->getContent(),
+    order: [
+        'id' => 'SIP-1001',
+        'amount' => 199.90,
+        'currency' => 'TRY',
+    ],
+));
+```
+
 ## Test ortamı
 
 Test kartları için ayrı bir belge var:
@@ -1409,9 +1453,14 @@ Gerçek kartlarla denemek isterseniz [TEST-KARTLARI.md](TEST-KARTLARI.md).
   kapatılmalıdır. Kapalıyken sahte callback'lere açıksınızdır.
 - `verify_ssl` her zaman `true` kalmalıdır.
 - İmza doğrulaması callback'in **bankadan** geldiğini kanıtlar; **doğru siparişe**
-  ait olduğunu kanıtlamaz. `verify()` sonrası tutarı, para birimini ve sipariş
-  durumunu kendi veritabanınızla karşılaştırın; ödenmiş siparişe gelen ikinci
-  callback'i yok sayın. Aynı imzalı dönüş tekrar gönderilebilir (replay).
+  ait olduğunu kanıtlamaz. `verify()` çağrısında `VerifyPaymentData`'nın `order`
+  bağlamına `payment_model`, `amount`, `currency` ve `installment` değerlerini
+  kendi sipariş kaydınızdan geçin; doğrulama sonrası da tutarı, para birimini ve
+  sipariş durumunu veritabanınızla karşılaştırın. Ödenmiş siparişe gelen ikinci
+  callback'i yok sayın (aynı imzalı dönüş tekrar gönderilebilir).
+- Callback işlerken **sürücü adını istekten (sorgu dizgisi veya rota parametresi)
+  almayın**; ödemeyi başlattığınızda siparişle birlikte sakladığınız sürücü adını
+  kullanın. `fake` sürücüsü yalnızca `local` ve `testing` ortamlarında çözümlenir.
 - Webhook rotası kimlik doğrulaması gerektirmez; `webhook.middleware` ile
   gelen hız sınırını (`throttle:60,1`) kapatmayın, gerekirse sıkılaştırın.
 - Beklenmeyen hatalarda webhook yanıtı genel bir mesaj döner; ayrıntı

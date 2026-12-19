@@ -19,19 +19,20 @@ use Voxyfy\AnadoluPay\DTO\StatusResponse;
 use Voxyfy\AnadoluPay\DTO\VerificationResponse;
 use Voxyfy\AnadoluPay\DTO\VerifyPaymentData;
 use Voxyfy\AnadoluPay\Exceptions\InvalidSignatureException;
+use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 use Voxyfy\AnadoluPay\Gateways\Bank\AbstractBankGateway;
 use Voxyfy\AnadoluPay\Support\Money;
 
 /**
  * PayTR Ödeme Kuruluşu Driver'ı
  *
- * PayTR bir banka değil ödeme kuruluşudur; tüm bankaların kartlarını tek
+ * PayTR bir banka değil ödeme kuruluşudur. Tüm bankaların kartlarını tek
  * entegrasyonla kabul eder.
  *
- * Protokol özeti:
- *   - Tüm istekler `paytr_token` alanıyla imzalanır:
+ * Protokol özeti.
+ *   - Tüm istekler `paytr_token` alanıyla imzalanır.
  *     hmac_sha256_b64( ilgili alanlar birleşimi + merchant_salt, merchant_key ).
- *   - Bildirim (callback) doğrulaması farklı bir dizgi kullanır:
+ *   - Bildirim (callback) doğrulaması farklı bir dizgi kullanır.
  *     merchant_oid + merchant_salt + status + total_amount.
  *   - Yapılandırmada `merchant_id` => merchant id, `secret_key` => merchant key,
  *     `password` => merchant salt olarak eşlenir.
@@ -39,7 +40,7 @@ use Voxyfy\AnadoluPay\Support\Money;
 class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowledgement, SupportsBinQuery, SupportsInstallmentQuery, SupportsStatusQuery
 {
     /**
-     * PayTR doğrudan ödeme formu; kart alanları da PayTR'ye POST edilir.
+     * PayTR doğrudan ödeme formu. Kart alanları da PayTR'ye POST edilir.
      *
      * @return array<string, mixed>
      */
@@ -58,7 +59,7 @@ class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowl
     /**
      * PayTR bildirimini doğrular.
      *
-     * Not: PayTR bildirimin işlendiğini anlamak için yanıt gövdesinde
+     * PayTR bildirimin işlendiğini anlamak için yanıt gövdesinde
      * düz metin `OK` bekler. Webhook rotanızın bunu döndürdüğünden
      * emin olun.
      */
@@ -84,14 +85,14 @@ class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowl
     }
 
     /**
-     * Bildirim imzası: hmac_sha256_b64(
+     * Bildirim imzası hmac_sha256_b64(
      *   merchant_oid + merchant_salt + status + total_amount, merchant_key ).
      *
      * @param  array<string, mixed>  $payload
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['password', 'secretKey']);
 
         $incoming = $this->pick($payload, ['hash']);
@@ -189,10 +190,19 @@ class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowl
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
     {
+        $amount = $data->money();
+
+        if ($amount === null) {
+            throw new PaymentFailedException(
+                message: 'PayTR iade işlemi için tutar zorunludur.',
+                context: ['bank' => $this->config->bank, 'order_id' => $data->paymentId],
+            );
+        }
+
         $fields = [
             'merchant_id' => $this->config->merchantId,
             'merchant_oid' => $data->paymentId,
-            'return_amount' => ($data->money() ?? Money::fromMinorUnits(0, $data->currency))->toDecimalString(),
+            'return_amount' => $amount->toDecimalString(),
         ];
 
         $fields['paytr_token'] = $this->hmac(implode('', $fields).$this->config->password);
@@ -215,7 +225,7 @@ class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowl
     /**
      * Sipariş durumunu sorgular.
      *
-     * PayTR iptal (void) işlemi sunmaz; gün sonu öncesi bile olsa tek
+     * PayTR iptal (void) işlemi sunmaz. Gün sonu öncesi bile olsa tek
      * seçenek iadedir. Bu yüzden bu driver `SupportsCancellation`
      * arayüzünü uygulamaz.
      */
@@ -346,7 +356,7 @@ class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowl
     }
 
     /**
-     * PayTR imzası: base64( hmac_sha256( value, merchant_key ) ).
+     * PayTR imzası base64( hmac_sha256( value, merchant_key ) ).
      */
     protected function hmac(string $value): string
     {
@@ -356,7 +366,7 @@ class PayTrGateway extends AbstractBankGateway implements ProvidesWebhookAcknowl
     /**
      * BIN sorgusu.
      *
-     * PayTR bu istekte farklı bir imza şeması kullanır: alanlar arasında
+     * PayTR bu istekte farklı bir imza şeması kullanır. Alanlar arasında
      * ayraç yoktur ve merchant salt sona eklenir.
      */
     public function binLookup(string $bin, array $context = []): BinResponse

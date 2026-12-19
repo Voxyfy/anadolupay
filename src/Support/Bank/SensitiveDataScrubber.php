@@ -9,12 +9,12 @@ namespace Voxyfy\AnadoluPay\Support\Bank;
  *
  * Banka istek ve yanıtlarını loglamadan önce kart numarası, CVV ve
  * kimlik bilgilerini maskeler. Log kayıtları PCI-DSS kapsamında kart
- * verisi barındıramaz; bu sınıf loglamanın kendisinin bir güvenlik
+ * verisi barındıramaz. Bu sınıf loglamanın kendisinin bir güvenlik
  * açığına dönüşmesini engeller.
  *
- * İki katmanlı çalışır:
+ * İki katmanlı çalışır.
  *   1. Anahtar adına göre (yapılandırılmış diziler için).
- *   2. Değerin biçimine göre (ham XML/JSON/form gövdeleri için) — kart
+ *   2. Değerin biçimine göre (ham XML/JSON/form gövdeleri için). Kart
  *      numarası gibi görünen her dizgi, anahtarı ne olursa olsun maskelenir.
  */
 final class SensitiveDataScrubber
@@ -22,9 +22,11 @@ final class SensitiveDataScrubber
     /** Değeri tamamen gizlenen alanlar. */
     private const REDACTED_KEYS = [
         'cvv', 'cvv2', 'cv2', 'cvc', 'cvc2', 'cardcvv2', 'cvv2val', 'kk_cvc',
+        'cvcnumber', 'cardcvv', 'cvcno',
         'password', 'userpass', 'merchantpassword', 'client_password',
         'clientpassword', 'hashpassword', 'secret_key', 'secretkey',
         'guid', 'apipass', 'apikey', 'api_key', 'merchant_key', 'merchant_salt',
+        'checkkey', 'sessiontoken', 'cardtoken', 'client_secret',
     ];
 
     /** Değeri kart numarasıysa maskelenen alanlar. */
@@ -68,8 +70,8 @@ final class SensitiveDataScrubber
     /**
      * Ham gövdeyi (XML, JSON veya form-encoded) temizler.
      *
-     * Gövde zaten kodlanmış olduğu için anahtar bazlı temizleme yapılamaz;
-     * bunun yerine kart numarası biçimindeki tüm diziler maskelenir ve
+     * Gövde zaten kodlanmış olduğu için anahtar bazlı temizleme yapılamaz.
+     * Bunun yerine kart numarası biçimindeki tüm diziler maskelenir ve
      * bilinen hassas alanlar biçimden bağımsız olarak gizlenir.
      */
     public function scrubBody(string $body): string
@@ -84,7 +86,7 @@ final class SensitiveDataScrubber
     }
 
     /**
-     * Kart numarasını maskeler: ilk 6 ve son 4 hane korunur.
+     * Kart numarasını maskeler. İlk 6 ve son 4 hane korunur.
      */
     public function maskPan(string $pan): string
     {
@@ -101,7 +103,7 @@ final class SensitiveDataScrubber
     /**
      * Bir dizginin kart numarası olup olmadığını Luhn algoritmasıyla belirler.
      *
-     * Yalnızca hane sayısına bakmak yetmez: PosNet'in 20 haneye doldurulmuş
+     * Yalnızca hane sayısına bakmak yetmez. PosNet'in 20 haneye doldurulmuş
      * sipariş numaraları veya tutar alanları da uzun sayı dizileridir.
      * Luhn kontrolü bu yanlış pozitifleri eler.
      */
@@ -109,7 +111,7 @@ final class SensitiveDataScrubber
     {
         $value = trim($value);
 
-        // Kart numaraları boşluk veya tire ile gruplanmış olabilir; başka
+        // Kart numaraları boşluk veya tire ile gruplanmış olabilir. Başka
         // karakter içeren bir değer kart numarası değildir.
         if (preg_match('/^[\d\s-]+$/', $value) !== 1) {
             return false;
@@ -155,8 +157,8 @@ final class SensitiveDataScrubber
         $patterns = [
             // <Cvv>123</Cvv>
             '#<('.$keys.')>[^<]*</\1>#i' => '<$1>'.self::REDACTED.'</$1>',
-            // "cvv":"123" veya "cvv": "123"
-            '#"('.$keys.')"\s*:\s*"[^"]*"#i' => '"$1":"'.self::REDACTED.'"',
+            // "cvv":"123", "cvv": "123" veya sayısal "cvv":123
+            '#"('.$keys.')"\s*:\s*(?:"[^"]*"|\d+)#i' => '"$1":"'.self::REDACTED.'"',
             // cvv=123&
             '#\b('.$keys.')=[^&\s]*#i' => '$1='.self::REDACTED,
         ];
@@ -170,14 +172,21 @@ final class SensitiveDataScrubber
 
     /**
      * Gövdedeki kart numarası biçimindeki tüm sayı dizilerini maskeler.
+     *
+     * Bitişik rakamların yanında boşluk veya tire ile gruplanmış kart
+     * numaraları da yakalanır.
      */
     private function maskCardNumbers(string $body): string
     {
         return preg_replace_callback(
-            '/\b\d{13,19}\b/',
-            fn (array $matches): string => $this->passesLuhn($matches[0])
-                ? $this->maskPan($matches[0])
-                : $matches[0],
+            '/\b\d(?:[\s-]?\d){12,18}\b/',
+            function (array $matches): string {
+                $digits = preg_replace('/\D/', '', $matches[0]) ?? '';
+
+                return $this->passesLuhn($digits)
+                    ? $this->maskPan($digits)
+                    : $matches[0];
+            },
             $body,
         ) ?? $body;
     }

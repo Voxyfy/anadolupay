@@ -22,7 +22,7 @@ use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
  *
  * Logger verildiğinde her istek ve yanıt, kart verisi maskelenerek
  * kaydedilir. Banka entegrasyonlarında hata ayıklamanın pratikte tek
- * yolu budur: banka yalnızca bir hata kodu döner, sorunun hangi alanda
+ * yolu budur. Banka yalnızca bir hata kodu döner, sorunun hangi alanda
  * olduğunu ancak gönderilen gövdeyi görerek anlayabilirsiniz.
  */
 class BankHttpClient
@@ -36,7 +36,7 @@ class BankHttpClient
      * @param  string  $bank  Log kayıtlarında görünen banka anahtarı
      * @param  int  $retryTimes  Yalnızca bankaya **ulaşılamayan** durumlarda
      *                           yapılacak deneme sayısı. Zaman aşımı ve HTTP
-     *                           hataları tekrar denenmez; istek bankaya ulaşmış
+     *                           hataları tekrar denenmez. İstek bankaya ulaşmış
      *                           olabileceği için çift çekim riski taşırlar.
      * @param  int  $retrySleepMs  Denemeler arası bekleme (ms)
      */
@@ -94,7 +94,17 @@ class BankHttpClient
     ): array {
         $xml = Xml::encode($data, $root, $encoding);
 
-        return $this->postForm($url, [$field => $xml], $headers);
+        // Form alanı tek başına XML belgesi taşır ve scrubArray XML etiketlerini
+        // göremez. Bu yüzden gövde loglanmadan önce scrubBody ile temizlenir.
+        $this->logRequest($url, http_build_query([$field => $this->scrubber->scrubBody($xml)]), scrubbed: true);
+
+        $response = $this->dispatch(
+            $url,
+            fn (PendingRequest $request) => $request->asForm()->post($url, [$field => $xml]),
+            $headers,
+        );
+
+        return $this->decode($response, $url);
     }
 
     /**
@@ -121,7 +131,7 @@ class BankHttpClient
     /**
      * GET isteği gönderir.
      *
-     * Sanal POS'ların çoğu her şeyi POST ile yapar; sorgu uçlarını GET
+     * Sanal POS'ların çoğu her şeyi POST ile yapar. Sorgu uçlarını GET
      * olarak sunan sağlayıcılar (örn. Craftgate'in BIN, taksit ve
      * raporlama uçları) için gereklidir.
      *
@@ -219,7 +229,7 @@ class BankHttpClient
             $url,
             fn (PendingRequest $request) => $request->withBody($body, 'application/xml')->post($url),
             $headers + ['Content-Type' => 'application/xml; charset='.strtolower($encoding)],
-            // Yanıt bir HTML sayfası; gövdesini loglamak hem gereksiz hem çok
+            // Yanıt bir HTML sayfası. Gövdesini loglamak hem gereksiz hem çok
             // hacimli olacağı için yalnızca boyutunu kaydediyoruz.
             logBody: false,
         );
@@ -261,7 +271,7 @@ class BankHttpClient
             ? $this->scrubber->scrubBody($response->body())
             : strlen($response->body());
 
-        // Başarısız HTTP yanıtları uyarı seviyesinde: bunlar genellikle
+        // Başarısız HTTP yanıtları uyarı seviyesinde. Bunlar genellikle
         // yapılandırma veya ağ sorununa işaret eder ve gözden kaçmamalıdır.
         $response->successful()
             ? $this->logger->debug('AnadoluPay banka yanıtı', $context)
@@ -273,7 +283,7 @@ class BankHttpClient
      *
      * Retry yalnızca bankaya **ulaşılamayan** durumlarda yapılır. Zaman
      * aşımında istek bankaya varmış ve işlenmiş olabileceği için tekrar
-     * denemek çift çekim üretir; bu yüzden zaman aşımı tekrar denenmez.
+     * denemek çift çekim üretir. Bu yüzden zaman aşımı tekrar denenmez.
      *
      * @param  callable(PendingRequest): Response  $send
      * @param  array<string, string>  $headers
@@ -321,7 +331,7 @@ class BankHttpClient
      * Bağlantı hatasının zaman aşımı kaynaklı olup olmadığını belirler.
      *
      * Guzzle zaman aşımını ayrı bir istisna tipiyle değil, mesaj içinde
-     * bildirir; bu yüzden mesaja bakmak zorundayız.
+     * bildirir. Bu yüzden mesaja bakmak zorundayız.
      */
     private function isTimeout(ConnectionException $exception): bool
     {
@@ -377,7 +387,7 @@ class BankHttpClient
 
         // Gövde bankanın kendi protokolünde (JSON/XML) geldiyse yukarıda
         // çözümlendi ve hata kodu driver tarafından eşlenecek. Buraya
-        // düşen bir gövde çözümlenememiş demektir; durum kodu 2xx değilse
+        // düşen bir gövde çözümlenememiş demektir. Durum kodu 2xx değilse
         // bunu query string sanıp başarılı bir yanıt gibi döndürmemeliyiz.
         if (! $response->successful()) {
             throw GatewayHttpException::unexpectedStatus(

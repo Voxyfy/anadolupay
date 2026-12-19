@@ -33,7 +33,7 @@ final class RecordingLogger extends AbstractLogger
     }
 }
 
-// Luhn geçerli bir test kartı; maskelemenin çalıştığını doğrulamak için.
+// Luhn geçerli bir test kartı. Maskelemenin çalıştığını doğrulamak için.
 const TEST_PAN = '4155650100416111';
 
 describe('hassas veri maskeleme', function () {
@@ -51,7 +51,7 @@ describe('hassas veri maskeleme', function () {
     });
 
     it('kart numarası olmayan uzun sayıları maskelemez', function () {
-        // PosNet sipariş numaraları 20 haneye sıfırla doldurulur; bunlar
+        // PosNet sipariş numaraları 20 haneye sıfırla doldurulur. Bunlar
         // kart numarası değildir ve loglarda okunabilir kalmalıdır.
         expect($this->scrubber->looksLikeCardNumber('00000000000000000123'))->toBeFalse()
             // Luhn'dan geçmeyen 16 haneli bir sayı
@@ -85,6 +85,17 @@ describe('hassas veri maskeleme', function () {
             ->not->toContain(TEST_PAN)
             ->toContain('"cvv":"[gizlendi]"')
             ->toContain('"orderId":"ORDER-1"');
+    });
+
+    it('iç içe JSON gövdesindeki client_secret değerini gizler', function () {
+        $scrubbed = $this->scrubber->scrubBody(
+            '{"id":"pi_1","payment_intent":{"client_secret":"pi_1_secret_xyz987","status":"requires_payment_method"}}'
+        );
+
+        expect($scrubbed)
+            ->not->toContain('pi_1_secret_xyz987')
+            ->toContain('"client_secret":"[gizlendi]"')
+            ->toContain('"id":"pi_1"');
     });
 
     it('form gövdesindeki hassas alanları gizler', function () {
@@ -154,7 +165,7 @@ describe('istek loglama', function () {
         try {
             $client->postXml('https://bank.test/api', ['OrderId' => 'ORDER-1'], 'GVPSRequest');
         } catch (Throwable) {
-            // Hata bekleniyor; buradaki ilgi konusu log kaydı.
+            // Hata bekleniyor. Buradaki ilgi konusu log kaydı.
         }
 
         expect($logger->records[1]['level'])->toBe('warning')

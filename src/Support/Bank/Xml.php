@@ -24,7 +24,7 @@ final class Xml
      * Sayısal anahtarlı listeler, üst elemanın adıyla tekrar eden
      * kardeş elemanlara dönüştürülür.
      *
-     * `@` ile başlayan anahtarlar eleman değil **öznitelik** üretir:
+     * `@` ile başlayan anahtarlar eleman değil **öznitelik** üretir.
      * `['@xmlns' => '...']` → `<Root xmlns="...">`. Bu, `decode()`'un
      * öznitelikleri `@ad` anahtarıyla döndürmesiyle simetriktir.
      *
@@ -55,7 +55,7 @@ final class Xml
             throw new PaymentFailedException('XML isteği oluşturulamadı.');
         }
 
-        // DOMDocument çıktısı her zaman UTF-8'dir; banka ISO-8859-9 beklerse
+        // DOMDocument çıktısı her zaman UTF-8'dir. Banka ISO-8859-9 beklerse
         // gövdeyi bildirilen kodlamaya dönüştürmemiz gerekir.
         if (strtoupper($encoding) !== 'UTF-8') {
             $converted = @iconv('UTF-8', $encoding.'//TRANSLIT', $xml);
@@ -83,6 +83,12 @@ final class Xml
             throw new PaymentFailedException('Banka boş yanıt döndü.');
         }
 
+        // Banka yanıtları DTD veya varlık bildirimi taşımaz. Gelen belge
+        // bunları içeriyorsa ayrıştırmadan reddedilir.
+        if (preg_match('/<!(?:DOCTYPE|ENTITY)\b/i', $xml) === 1) {
+            throw new PaymentFailedException('Banka geçersiz XML yanıtı döndü.');
+        }
+
         $previous = libxml_use_internal_errors(true);
 
         try {
@@ -90,7 +96,10 @@ final class Xml
         } catch (Throwable $exception) {
             throw new PaymentFailedException(
                 message: 'Banka geçersiz XML yanıtı döndü.',
-                context: ['body' => mb_substr($xml, 0, 2000), 'error' => $exception->getMessage()],
+                context: [
+                    'body' => mb_substr((new SensitiveDataScrubber)->scrubBody($xml), 0, 2000),
+                    'error' => $exception->getMessage(),
+                ],
             );
         } finally {
             libxml_clear_errors();
@@ -122,7 +131,7 @@ final class Xml
             }
 
             if (is_array($value) && $value !== [] && array_is_list($value)) {
-                // Sayısal anahtarlı liste: aynı isimde tekrar eden elemanlar.
+                // Sayısal anahtarlı liste. Aynı isimde tekrar eden elemanlar.
                 foreach ($value as $item) {
                     self::appendChild($document, $parent, (string) $key, $item);
                 }
@@ -136,7 +145,7 @@ final class Xml
 
     private static function appendChild(DOMDocument $document, DOMElement $parent, string $name, mixed $value): void
     {
-        // Sayısal anahtarlar geçerli eleman adı olamaz; üst elemanın adını kullanırız.
+        // Sayısal anahtarlar geçerli eleman adı olamaz. Üst elemanın adını kullanırız.
         if (is_numeric($name)) {
             $name = $parent->tagName.'Item';
         }
@@ -165,7 +174,7 @@ final class Xml
     {
         $children = [];
 
-        // Ad alanlı çocuklar `children()` ile görünmez; SOAP yanıtlarında
+        // Ad alanlı çocuklar `children()` ile görünmez. SOAP yanıtlarında
         // gövdenin tamamı `soap:` ad alanındadır ve atlanırsa yanıt boş
         // görünür. Bu yüzden belgede bildirilen her ad alanı ayrıca
         // dolaşılır ve anahtar olarak ön eksiz yerel ad kullanılır.
