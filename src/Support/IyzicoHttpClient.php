@@ -15,14 +15,14 @@ use Voxyfy\AnadoluPay\Support\Bank\SensitiveDataScrubber;
 /**
  * iyzico API İstemcisi (IYZWSv2 kimlik doğrulama)
  *
- * İmza şeması:
+ * İmza şeması.
  *
  *     signature = hex( hmac_sha256( randomKey + uriPath + body, secretKey ) )
  *     authString = "apiKey:{apiKey}&randomKey:{randomKey}&signature:{signature}"
  *     Authorization: "IYZWSv2 " + base64( authString )
  *     x-iyzi-rnd: randomKey
  *
- * İmza gövdenin **tam olarak gönderilen hâli** üzerinden hesaplanır; bu
+ * İmza gövdenin **tam olarak gönderilen hâli** üzerinden hesaplanır. Bu
  * yüzden gövde bir kez kodlanır ve hem imzada hem istekte aynı dizgi
  * kullanılır. Gövdeyi HTTP istemcisine yeniden kodlatmak (örneğin
  * `->post($url, $array)` çağırmak) imzayı sessizce bozar.
@@ -127,7 +127,7 @@ class IyzicoHttpClient
     }
 
     /**
-     * İmzaya giren yol; query string imzaya dâhil edilmez.
+     * İmzaya giren yol. query string imzaya dâhil edilmez.
      */
     private function uriPath(string $path): string
     {

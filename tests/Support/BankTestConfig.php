@@ -12,12 +12,12 @@ use Voxyfy\AnadoluPay\Gateways\Bank\AbstractBankGateway;
  * Banka driver testleri için sabit kimlik bilgileri ve sipariş verisi.
  *
  * Hash testlerinin anlamlı olabilmesi için tüm girdilerin deterministik
- * olması gerekir; bu yüzden kart, sipariş ve kimlik bilgileri sabittir.
+ * olması gerekir. Bu yüzden kart, sipariş ve kimlik bilgileri sabittir.
  */
 final class BankTestConfig
 {
     /**
-     * Test kartı (banka test kartlarından biri değildir; yalnızca
+     * Test kartı (banka test kartlarından biri değildir. Yalnızca
      * istek üretimini doğrulamak için kullanılır).
      */
     public static function card(): CardData

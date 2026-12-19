@@ -38,7 +38,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Bankaların aksine iyzico 3D Secure adımında form alanları değil, base64
  * kodlanmış hazır bir HTML sayfası (`threeDSHtmlContent`) döner.
  *
- * Her yanıt ve callback, `IyzicoSignatureValidator` ile doğrulanır; imza
+ * Her yanıt ve callback, `IyzicoSignatureValidator` ile doğrulanır. İmza
  * eşleşmezse `InvalidSignatureException` fırlatılır.
  */
 class IyzicoGateway implements PaymentGatewayInterface, SupportsBinQuery, SupportsInstallmentQuery, SupportsStatusQuery
@@ -82,7 +82,7 @@ class IyzicoGateway implements PaymentGatewayInterface, SupportsBinQuery, Suppor
     /**
      * 3DS ödemeyi başlatır.
      *
-     * Dönen `htmlContent` doğrudan tarayıcıya basılabilir; `toHtmlForm()`
+     * Dönen `htmlContent` doğrudan tarayıcıya basılabilir. `toHtmlForm()`
      * bunu sizin için yapar.
      */
     public function createPayment(CreatePaymentData $data): PaymentResponse
@@ -108,8 +108,8 @@ class IyzicoGateway implements PaymentGatewayInterface, SupportsBinQuery, Suppor
      */
     protected function initialize(CreatePaymentData $data): PaymentResponse
     {
-        // Sipariş kendi dönüş adresini bildirmişse ona öncelik veriyoruz;
-        // config'teki değer yalnızca varsayılandır. Diğer tüm driver'lar
+        // Sipariş kendi dönüş adresini bildirmişse ona öncelik veriyoruz.
+        // Config'teki değer yalnızca varsayılandır. Diğer tüm driver'lar
         // `successUrl` alanını kullanıyor, iyzico'nun ayrışması sürprizdi.
         $callbackUrl = $data->successUrl ?? (string) config('anadolupay.iyzico.callback_url');
 
@@ -244,7 +244,7 @@ class IyzicoGateway implements PaymentGatewayInterface, SupportsBinQuery, Suppor
     /**
      * Tam veya kısmi iade.
      *
-     * `/v2/payment/refund` ucunu kullanır; bu uç iadeyi ödeme numarasıyla
+     * `/v2/payment/refund` ucunu kullanır. Bu uç iadeyi ödeme numarasıyla
      * eşler. İade tutarı verilmezse iyzico ödemenin tamamını iade eder.
      *
      * İşlem (kalem) bazlı iade için `metadata['ip']` ve
@@ -269,13 +269,13 @@ class IyzicoGateway implements PaymentGatewayInterface, SupportsBinQuery, Suppor
      * İade isteğini gönderir ve yanıt imzasını doğrular.
      *
      * **iyzico'da tutar her zaman zorunludur.** Paketin diğer driver'larında
-     * tutarı boş bırakmak "tamamını iade et" demektir; iyzico'da böyle bir uç
-     * yoktur — `price` gönderilmezse istek `5004 price gönderilmesi
+     * tutarı boş bırakmak "tamamını iade et" demektir. iyzico'da böyle bir uç
+     * yoktur. `price` gönderilmezse istek `5004 price gönderilmesi
      * zorunludur` ile reddedilir. Sözleşmeyi bozmamak için tutar verilmediğinde
      * ödemenin tahsil edilen tutarı sorgulanıp o gönderilir.
      *
      * Kısmi iade yapılmış bir ödemede bu tutar kalan bakiyeden büyük olur ve
-     * iyzico işlemi reddeder. Bu bilinçli bir tercih: fazla iade etmektense
+     * iyzico işlemi reddeder. Bu bilinçli bir tercih. Fazla iade etmektense
      * hata vermek doğrudur. Böyle bir ödemede tutarı açıkça verin.
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
@@ -370,7 +370,7 @@ class IyzicoGateway implements PaymentGatewayInterface, SupportsBinQuery, Suppor
      * Ödeme durumunu sorgular (`/payment/detail`).
      *
      * iyzico sorguyu sipariş numarasıyla (`paymentConversationId`) ya da
-     * kendi ödeme numarasıyla yapabilir; ikincisi için
+     * kendi ödeme numarasıyla yapabilir. İkincisi için
      * `$context['payment_id']` geçin.
      */
     public function status(string $orderId, array $context = []): StatusResponse

@@ -24,7 +24,7 @@ describe('OrderNumber', function () {
 
     it('yalnızca büyük harf ve rakam kullanır', function () {
         // Bazı bankalar küçük harf veya noktalama içeren sipariş numarasını
-        // reddeder; numara imzaya girdiği için sonradan düzeltilemez.
+        // reddeder. Numara imzaya girdiği için sonradan düzeltilemez.
         foreach (range(1, 50) as $ignored) {
             expect(OrderNumber::make(length: 16))->toMatch('/^[A-Z0-9]{16}$/');
         }

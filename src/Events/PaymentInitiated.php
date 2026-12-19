@@ -12,9 +12,9 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Ödeme Başlatıldı
  *
  * Müşteri bankaya yönlendirilmeden hemen önce tetiklenir. Bu noktada
- * ödeme henüz alınmamıştır; yalnızca istek hazırlanmıştır.
+ * ödeme henüz alınmamıştır. Yalnızca istek hazırlanmıştır.
  *
- * Event'ler kart verisi taşımaz: dinleyicilerin çoğu bu veriyi loglar
+ * Event'ler kart verisi taşımaz. Dinleyicilerin çoğu bu veriyi loglar
  * veya kuyruğa yazar ve orada kart bilgisi bulunmamalıdır.
  */
 final readonly class PaymentInitiated

@@ -13,9 +13,9 @@ use Throwable;
  * veya istek zaman aşımına uğradı.
  *
  * Bu hataların çoğunda istek bankaya hiç ulaşmaz ve tekrar denemek
- * güvenlidir. **Zaman aşımı istisnadır**: istek bankaya ulaşmış, işlenmiş
+ * güvenlidir. **Zaman aşımı istisnadır**. İstek bankaya ulaşmış, işlenmiş
  * ve yalnızca yanıt geri dönememiş olabilir. Bu yüzden zaman aşımı
- * `safeToRetry: false` olarak işaretlenir — sonucunu bilmeden ikinci bir
+ * `safeToRetry: false` olarak işaretlenir. Sonucunu bilmeden ikinci bir
  * ödeme isteği göndermek çift çekim demektir.
  */
 class GatewayUnreachableException extends TransportException
@@ -34,7 +34,7 @@ class GatewayUnreachableException extends TransportException
             safeToRetry: true,
             context: $context + ['bank' => $bank, 'url' => $url, 'reason' => 'connection_failed'],
             previous: $previous,
-            // Bağlantı hiç kurulamadı: istek bankaya ulaşmadı, sonuç kesin.
+            // Bağlantı hiç kurulamadı. İstek bankaya ulaşmadı, sonuç kesin.
             outcomeUncertain: false,
         );
     }

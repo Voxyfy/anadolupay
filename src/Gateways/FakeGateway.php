@@ -23,23 +23,23 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Sahte Ödeme Geçidi
  *
- * Geliştirme ve otomatik testler için; hiçbir ağ isteği yapmaz.
+ * Geliştirme ve otomatik testler için. Hiçbir ağ isteği yapmaz.
  *
  * Gerçek driver'ların desteklediği yetenek arayüzlerini uygular, böylece
  * `SupportsStatusQuery` gibi kontroller yapan uygulama kodunuz bu driver
  * ile de çalışır.
  *
- * Yaptığı işlemleri önbellekte tutar: bir siparişi ödeyip sonra
+ * Yaptığı işlemleri önbellekte tutar. Bir siparişi ödeyip sonra
  * `status()` sorarsanız gerçekten `paid` döner, iade ederseniz
  * `refunded` olur. Böylece akışın tamamı bankaya bağlanmadan denenebilir.
  *
  * Kayıtların önbellekte tutulmasının sebebi, 3D akışının birden fazla
- * HTTP isteğine yayılmasıdır: ödeme bir istekte başlar, banka dönüşü
+ * HTTP isteğine yayılmasıdır. Ödeme bir istekte başlar, banka dönüşü
  * başka bir istekte gelir. Nesne özelliğinde tutulan durum bu sınırı
  * geçemez.
  *
  * Varsayılan olarak **her işlem başarılıdır**. Hata yollarını denemek
- * isterseniz başarı oranını düşürün:
+ * isterseniz başarı oranını düşürün.
  *
  *     config(['anadolupay.fake.success_rate' => 0]);
  */
@@ -81,8 +81,8 @@ class FakeGateway implements PaymentGatewayInterface, SupportsCancellation, Supp
                 'amount' => $data->money()->toDecimalString(),
                 'currency' => $data->currency,
             ],
-            // Dış bir adrese yönlendirmek yerine kendi 3D sayfamızı üretiyoruz:
-            // böylece akış internet bağlantısı olmadan, tamamen yerelde denenebilir.
+            // Dış bir adrese yönlendirmek yerine kendi 3D sayfamızı üretiyoruz.
+            // Böylece akış internet bağlantısı olmadan, tamamen yerelde denenebilir.
             htmlContent: $data->successUrl !== null
                 ? $this->simulated3dPage($data, $paymentId)
                 : null,
@@ -193,8 +193,8 @@ class FakeGateway implements PaymentGatewayInterface, SupportsCancellation, Supp
     /**
      * Bankanın 3D sayfasını taklit eden yerel bir sayfa üretir.
      *
-     * Gerçek bankada müşteri SMS kodu girer; burada iki düğme vardır.
-     * Sayfa, satıcının dönüş adresine gerçek bir POST yapar — böylece
+     * Gerçek bankada müşteri SMS kodu girer. Burada iki düğme vardır.
+     * Sayfa, satıcının dönüş adresine gerçek bir POST yapar. Böylece
      * `verify()` akışı da denenmiş olur.
      */
     protected function simulated3dPage(CreatePaymentData $data, string $paymentId): string
@@ -302,7 +302,7 @@ class FakeGateway implements PaymentGatewayInterface, SupportsCancellation, Supp
     /**
      * Yapılandırılmış başarı oranına göre işlemin sonucunu belirler.
      *
-     * Varsayılan 100'dür: testlerin rastgele kırılmaması için sahte
+     * Varsayılan 100'dür. Testlerin rastgele kırılmaması için sahte
      * geçidin öngörülebilir olması gerekir. Hata yollarını denemek
      * isteyen uygulama oranı düşürebilir.
      */

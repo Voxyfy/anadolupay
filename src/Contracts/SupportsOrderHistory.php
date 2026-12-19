@@ -7,11 +7,11 @@ namespace Voxyfy\AnadoluPay\Contracts;
 /**
  * Sipariş Hareketlerini Sorgulayabilen Driver
  *
- * Durum sorgusu siparişin *güncel* hâlini verir; hareket dökümü ise o
+ * Durum sorgusu siparişin *güncel* hâlini verir. Hareket dökümü ise o
  * sipariş üzerinde yapılmış tüm işlemleri (satış, iptal, kısmi iade,
  * provizyon kapama) sırasıyla listeler.
  *
- * Mutabakat ve uyuşmazlık incelemelerinde asıl ihtiyaç duyulan budur:
+ * Mutabakat ve uyuşmazlık incelemelerinde asıl ihtiyaç duyulan budur.
  * "bu sipariş iade edildi mi" değil, "ne zaman ne kadar iade edildi".
  */
 interface SupportsOrderHistory
@@ -19,7 +19,7 @@ interface SupportsOrderHistory
     /**
      * Siparişin hareket dökümünü döndürür.
      *
-     * Yanıt sağlayıcıya göre değiştiği için normalleştirilmez; bankanın
+     * Yanıt sağlayıcıya göre değiştiği için normalleştirilmez. Bankanın
      * ham hareket listesi olduğu gibi verilir.
      *
      * @param  array<string, mixed>  $context  Sağlayıcıya özel ek alanlar

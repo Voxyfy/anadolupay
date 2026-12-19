@@ -8,7 +8,7 @@ namespace Voxyfy\AnadoluPay\Exceptions;
  * Desteklenmeyen İşlem Exception
  *
  * Sağlayıcı istenen işlemi desteklemiyorsa fırlatılır.
- * Örnek: iade, kısmi iade, taksit desteği.
+ * Örnek. İade, kısmi iade, taksit desteği.
  */
 class UnsupportedOperationException extends AnadoluPayException
 {

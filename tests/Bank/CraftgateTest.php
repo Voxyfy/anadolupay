@@ -140,7 +140,7 @@ describe('Craftgate imzaları', function () {
             $body = $request->body();
             $randomKey = $request->header('x-rnd-key')[0];
 
-            // İmzayı gönderilen baytlardan yeniden hesaplıyoruz: gövde
+            // İmzayı gönderilen baytlardan yeniden hesaplıyoruz. Gövde
             // imzalandıktan sonra yeniden kodlanırsa bu eşleşme bozulur.
             $expected = base64_encode(hash('sha256', implode('', [
                 'http://localhost:8000',
@@ -182,7 +182,7 @@ describe('Craftgate ödeme akışı', function () {
             $body = json_decode($request->body(), true);
 
             return $request->url() === 'http://localhost:8000/payment/v1/card-payments/3ds-init'
-                // Tutar ondalık sayı; kuruş cinsinden tam sayı değil.
+                // Tutar ondalık sayı. Kuruş cinsinden tam sayı değil.
                 && $body['price'] === 199.9
                 && $body['paidPrice'] === 199.9
                 && $body['currency'] === 'TRY'
@@ -235,7 +235,7 @@ describe('Craftgate ödeme akışı', function () {
         expect($response->success)->toBeTrue();
 
         Http::assertSent(fn (Request $request) => $request->url() === 'http://localhost:8000/payment/v1/card-payments/8/post-auth'
-            // json_encode(50.0) tam sayı üretir; Craftgate BigDecimal olarak okur.
+            // json_encode(50.0) tam sayı üretir. Craftgate BigDecimal olarak okur.
             && (float) json_decode($request->body(), true)['paidPrice'] === 50.0);
     });
 

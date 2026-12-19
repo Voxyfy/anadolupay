@@ -18,7 +18,7 @@ use Voxyfy\AnadoluPay\Tests\Support\CallsProtected;
 /**
  * Tami'yi sabit kimlik bilgileriyle üretir.
  *
- * `username`/`password` burada JWK `kid`/`k` çiftidir — Tami'nin
+ * `username`/`password` burada JWK `kid`/`k` çiftidir. Tami'nin
  * `securityHash` alanı için ayrı bir anahtar (`PG-Auth-Token`'daki
  * `secret_key`'den farklı).
  *
@@ -37,7 +37,7 @@ function tami(array $overrides = []): TamiGateway
 }
 
 /**
- * `securityHash` alanını testte bağımsızca yeniden hesaplar; sürücünün
+ * `securityHash` alanını testte bağımsızca yeniden hesaplar. Sürücünün
  * ürettiğiyle eşleşmesi gerekir.
  *
  * @param  array<string, mixed>  $body  `securityHash` alanı OLMADAN gövde
@@ -154,7 +154,7 @@ describe('Tami dönüş doğrulaması', function () {
     /**
      * Geçerli `hashedData` imzalı bir 3D dönüşü üretir.
      *
-     * Formül `checkCallbackHash()` docblock'unda anlatılıyor — Tami'nin
+     * Formül `checkCallbackHash()` docblock'unda anlatılıyor. Tami'nin
      * resmî bir onayı değil, bağımsız bir kaynaktan doğrulandı.
      *
      * @return array<string, string>

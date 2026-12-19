@@ -12,9 +12,9 @@ use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
  *
  * Abonelik ve düzenli tahsilat senaryolarında, ilk ödemeyle birlikte
  * bankaya kaç kere ve hangi aralıkla çekim yapılacağı bildirilir. Banka
- * sonraki çekimleri kendisi başlatır; kart bilgisini tekrar göndermezsiniz.
+ * sonraki çekimleri kendisi başlatır. Kart bilgisini tekrar göndermezsiniz.
  *
- * Bu, taksitten farklıdır: taksitte tek bir tutar bankaca bölünür,
+ * Bu, taksitten farklıdır. Taksitte tek bir tutar bankaca bölünür,
  * tekrarlayan ödemede her dönem yeni bir çekim yapılır.
  */
 final readonly class RecurringPlan

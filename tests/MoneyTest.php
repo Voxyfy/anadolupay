@@ -28,7 +28,7 @@ describe('Money', function () {
     });
 
     it('float ikili gösterim artıklarını kuruşa taşımaz', function () {
-        // 0.1 + 0.2 float’ta 0.30000000000000004 eder; naif bir
+        // 0.1 + 0.2 float’ta 0.30000000000000004 eder. Naif bir
         // round($amount * 100) bu tür değerlerde bir kuruş kayabilir.
         expect(Money::fromDecimal(0.1 + 0.2)->minorUnits)->toBe(30)
             ->and(Money::fromDecimal(1.005)->minorUnits)->toBe(101)

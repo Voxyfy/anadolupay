@@ -10,10 +10,10 @@ use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
  * ISO 4217 Para Birimi Kodları
  *
  * Türk banka sanal POS'ları para birimini alfabetik kod yerine
- * sayısal ISO 4217 kodu ile bekler (örn: TRY => 949).
+ * sayısal ISO 4217 kodu ile bekler (örn. TRY => 949).
  *
  * Tablonun kaynağı paketin kodu değil, `data/currencies.json`
- * dosyasıdır; aynı dosya Node ve Go paketlerinde de birebir aynı
+ * dosyasıdır. Aynı dosya Node ve Go paketlerinde de birebir aynı
  * içerikle taşınır ve kanonik hâli
  * github.com/Voxyfy/anadolupay-data deposundadır.
  */
@@ -62,9 +62,9 @@ final class Currency
      * Sayısal ISO 4217 kodunu alfabetik koda çevirir.
      *
      * Bankalar kodu sıfırla doldurulmuş gönderebilir (Kuveyt Türk '0949'
-     * kullanır); baştaki sıfırlar yok sayılır.
+     * kullanır). Baştaki sıfırlar yok sayılır.
      *
-     * Bilinmeyen kodlarda girdiyi olduğu gibi döndürür: yanıt eşlemesinde
+     * Bilinmeyen kodlarda girdiyi olduğu gibi döndürür. Yanıt eşlemesinde
      * hata fırlatmak, yalnızca para birimi tanınmadığı için başarılı bir
      * ödemenin kaybedilmesine yol açardı.
      */

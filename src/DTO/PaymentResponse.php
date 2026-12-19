@@ -56,7 +56,7 @@ readonly class PaymentResponse
     /**
      * 3D Secure formunu otomatik gönderilen bir HTML belgesi olarak üretir.
      *
-     * Dönen HTML doğrudan tarayıcıya basılabilir:
+     * Dönen HTML doğrudan tarayıcıya basılabilir.
      *
      *     return response($paymentResponse->toHtmlForm());
      *

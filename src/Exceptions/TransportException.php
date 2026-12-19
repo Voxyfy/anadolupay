@@ -11,14 +11,14 @@ use Throwable;
  *
  * Bankanın iş kuralı reddiyle (yetersiz bakiye, geçersiz kart) taşıma
  * katmanı hatasını (bağlantı kurulamadı, 502 döndü) ayırmak için vardır.
- * Bu ayrım kozmetik değildir:
+ * Bu ayrım kozmetik değildir.
  *
- *   - `PaymentFailedException` kesin bir cevaptır: banka isteği aldı ve
+ *   - `PaymentFailedException` kesin bir cevaptır. Banka isteği aldı ve
  *     reddetti. Tekrar denemek anlamsızdır.
- *   - `TransportException` ise **belirsizdir**: isteğin bankaya ulaşıp
+ *   - `TransportException` ise **belirsizdir**. İsteğin bankaya ulaşıp
  *     ulaşmadığı, ulaştıysa işlenip işlenmediği bilinmez.
  *
- * Belirsizliğin sonucu şudur: bir ödeme isteği zaman aşımına uğradığında
+ * Belirsizliğin sonucu şudur. Bir ödeme isteği zaman aşımına uğradığında
  * körlemesine tekrar denemek çift çekime yol açabilir. `$safeToRetry`
  * bu ayrımı taşır ve yalnızca isteğin bankaya **ulaşmadığından** emin
  * olunan durumlarda true olur.
@@ -30,10 +30,10 @@ class TransportException extends AnadoluPayException
      * @param  bool  $safeToRetry  İsteğin bankaya ulaşmadığı kesin mi
      * @param  array<string, mixed>  $context  Hata ayıklama verisi
      * @param  bool  $outcomeUncertain  İşlemin gerçekleşmiş olma ihtimali var mı.
-     *                                  Bu, `$safeToRetry`den farklı bir sorudur:
-     *                                  banka isteği okumadan reddettiyse (4xx)
-     *                                  sonuç **kesindir** — hiçbir şey olmadı —
-     *                                  ama istek aynı şekilde tekrarlanırsa yine
+     *                                  Bu, `$safeToRetry`den farklı bir sorudur.
+     *                                  Banka isteği okumadan reddettiyse (4xx)
+     *                                  sonuç **kesindir**. Hiçbir şey olmadı.
+     *                                  Ama istek aynı şekilde tekrarlanırsa yine
      *                                  reddedilir. Kullanıcıya "sonuç belirsiz,
      *                                  mutabakat yapın" demek yalnızca bu bayrak
      *                                  true iken doğrudur.

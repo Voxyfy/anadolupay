@@ -16,11 +16,11 @@ use Voxyfy\AnadoluPay\Exceptions\DuplicatePaymentException;
  * yakalamaktır.
  *
  * Pencere bilinçli olarak kısadır. Ödeme gerçekten başarısız olduğunda
- * müşterinin aynı sipariş numarasıyla tekrar denemesi meşrudur; uzun bir
+ * müşterinin aynı sipariş numarasıyla tekrar denemesi meşrudur. Uzun bir
  * kilit bu akışı bozar. Varsayılan 30 saniye, çift tıklamayı yakalamaya
  * yeter ama meşru yeniden denemeyi engellemez.
  *
- * Kilit `Cache::add()` ile alınır; bu işlem atomiktir, yani iki eşzamanlı
+ * Kilit `Cache::add()` ile alınır. Bu işlem atomiktir, yani iki eşzamanlı
  * istekten yalnızca biri geçer. Bunun çalışması için `array` dışında bir
  * cache sürücüsü (redis, memcached, database) gerekir.
  *
@@ -74,7 +74,7 @@ class IdempotencyGuard
     /**
      * Kilidi bırakır.
      *
-     * Ödeme başlatma isteği hata aldığında çağrılır: başarısız bir denemenin
+     * Ödeme başlatma isteği hata aldığında çağrılır. Başarısız bir denemenin
      * müşteriyi pencere boyunca kilitlemesi için sebep yoktur.
      */
     public function release(string $driver, string $orderId): void

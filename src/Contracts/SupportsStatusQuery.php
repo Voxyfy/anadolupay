@@ -12,10 +12,10 @@ use Voxyfy\AnadoluPay\Exceptions\TransportException;
  *
  * Bu arayüz, ödeme akışının en kritik kurtarma yolunu tanımlar. Bir istek
  * zaman aşımına uğradığında (`TransportException`) paranın çekilip
- * çekilmediği bilinmez; bunu öğrenmenin tek yolu bankaya sormaktır.
+ * çekilmediği bilinmez. Bunu öğrenmenin tek yolu bankaya sormaktır.
  *
  * Her sağlayıcı durum sorgusu sunmaz. Yeteneği çalışma zamanında
- * kontrol edebilirsiniz:
+ * kontrol edebilirsiniz.
  *
  *     $gateway = AnadoluPay::driver('garanti');
  *

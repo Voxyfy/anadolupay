@@ -12,7 +12,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * İade İşlendi
  *
  * İade isteği bankaya gönderildikten sonra tetiklenir. `success` false
- * olabilir; banka iadeyi reddetmiş olabilir.
+ * olabilir. Banka iadeyi reddetmiş olabilir.
  */
 final readonly class RefundIssued
 {

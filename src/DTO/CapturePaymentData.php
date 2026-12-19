@@ -12,9 +12,9 @@ use Voxyfy\AnadoluPay\Support\Money;
  * Ön provizyon (pre-auth) kartta tutarı bloke eder ama tahsil etmez.
  * Tahsilat, provizyon kapama (post-auth / capture) ile yapılır.
  *
- * Kapama tutarı ön provizyondan **küçük veya eşit** olabilir; büyük
+ * Kapama tutarı ön provizyondan **küçük veya eşit** olabilir. Büyük
  * olamaz. Otel ve araç kiralama gibi nihai tutarı sonradan belli olan
- * senaryoların tipik kullanımı budur: yüksek bloke, düşük tahsilat.
+ * senaryoların tipik kullanımı budur. Yüksek bloke, düşük tahsilat.
  */
 final readonly class CapturePaymentData
 {
@@ -38,7 +38,7 @@ final readonly class CapturePaymentData
     ) {}
 
     /**
-     * Tahsil edilecek tutarı `Money` olarak döndürür; tam kapamada null.
+     * Tahsil edilecek tutarı `Money` olarak döndürür. Tam kapamada null.
      */
     public function money(): ?Money
     {

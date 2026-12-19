@@ -209,7 +209,7 @@ describe('Tosla (AkÖde)', function () {
     });
 
     /*
-     * Alan adları gerçek Tosla yanıtından alınmıştır; önceki test uydurma
+     * Alan adları gerçek Tosla yanıtından alınmıştır. Önceki test uydurma
      * bir şema (`Installments` / `Count` / `TotalAmount`) varsaydığı için
      * yeşil kalıyor ama sorgu üretimde hiç sonuç döndürmüyordu.
      */
@@ -366,7 +366,7 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
     });
 
     it('MPI kaydından ACS bilgilerini alıp forma çevirir', function () {
-        // Gerçek yanıt zarfı: kök eleman IPaySecure.
+        // Gerçek yanıt zarfı. Kök eleman IPaySecure.
         Http::fake(['bank.test/*' => Http::response(
             '<IPaySecure><Message><VERes><Status>Y</Status>'
             .'<PaReq>PAREQ-1</PaReq><ACSUrl>https://acs.test/auth</ACSUrl>'
@@ -381,7 +381,7 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
             ->and($response->formFields['PaReq'])->toBe('PAREQ-1')
             ->and($response->formFields['MD'])->toBe('MD-1');
 
-        // Enrollment servisi `prmstr` içinde XML değil düz form alanı bekler;
+        // Enrollment servisi `prmstr` içinde XML değil düz form alanı bekler.
         // XML gönderildiğinde alanları hiç okumadan "2030 Invalid expire date"
         // döner. VakıfBank sandbox'ında canlı istekle doğrulanmıştır.
         Http::assertSent(function ($request) {
@@ -395,8 +395,8 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
 
     /**
      * VakıfBank'ın BKM "GO Güvenli Öde" kurulumunda PaReq, klasik bir 3DS
-     * bloğu değil; kendi kendini gönderen bir HTML sayfasının base64'üdür.
-     * Doğrulama sayfası ACSUrl'de değil, o sayfanın form hedefindedir —
+     * bloğu değil. Kendi kendini gönderen bir HTML sayfasının base64'üdür.
+     * Doğrulama sayfası ACSUrl'de değil, o sayfanın form hedefindedir.
      * ACSUrl'e POST edildiğinde banka "400 Hatalı İstek" sayfası döndürür.
      */
     it('PaReq bir HTML yönlendirme sayfasıysa içindeki formu kullanır', function () {
@@ -437,7 +437,7 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
 
         $this->gateway->createPayment(BankTestConfig::order());
 
-        // Banka yalnızca 1 ve 2 değerlerini tanır; eski varsayılan "0" geçersizdi.
+        // Banka yalnızca 1 ve 2 değerlerini tanır. Eski varsayılan "0" geçersizdi.
         Http::assertSent(fn ($request) => ! str_contains(urldecode($request->body()), 'MerchantType'));
     });
 
@@ -476,7 +476,7 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
     });
 
     /**
-     * 3D provizyonunda banka işlemi `MpiTransactionId` üzerinden bulur; kart
+     * 3D provizyonunda banka işlemi `MpiTransactionId` üzerinden bulur. Kart
      * zorunlu değildir ve bazı kurulumlar gönderilmesini `1127` ile reddeder.
      * Kart istenmemesi, PAN'ı istekler arasında saklama zorunluluğunu kaldırır.
      */
@@ -516,7 +516,7 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
     })->throws(PaymentFailedException::class);
 
     /**
-     * Search yanıtında tek bir durum alanı yoktur; durum bayraklardan
+     * Search yanıtında tek bir durum alanı yoktur. Durum bayraklardan
      * türetilir. Gövde, VakıfBank sandbox'ından alınan gerçek yanıttır.
      */
     it('durumu Search bayraklarından türetir', function (array $fields, string $expected) {
@@ -597,7 +597,7 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
     });
     /*
      * Tosla `timeSpan` alanını GMT+3'te ve en fazla 1 saat farkla kabul
-     * eder; aksi hâlde genel bir `998 Validasyon Hatası` döner. Uygulama
+     * eder. Aksi hâlde genel bir `998 Validasyon Hatası` döner. Uygulama
      * UTC'de çalışırken `date()` kullanmak üç saat geride bir damga
      * üretiyordu ve **her istek** reddediliyordu.
      */
@@ -621,8 +621,8 @@ describe('PayFlex (VakıfBank / Ziraat)', function () {
     });
     /*
      * Tosla'nın gerçek test ortamından 2026-08-09'da gelen 3D dönüşü.
-     * `BankResponseMessage` boş geldiği için `null`dur — Tosla bu alanı
-     * hash'e boş dizgi olarak katar; atlanırsa imza tutmaz.
+     * `BankResponseMessage` boş geldiği için `null`dur. Tosla bu alanı
+     * hash'e boş dizgi olarak katar. Atlanırsa imza tutmaz.
      */
     it('gerçek 3D dönüşünün imzasını doğrular', function () {
         $payload = [
@@ -659,9 +659,9 @@ describe('Akbank Sanal POS', function () {
 
     /**
      * Akbank iade ve iptali banka referansıyla (rrn) değil sipariş
-     * numarasıyla eşler; yanlışı gönderilirse `VPS-1007 Orjinal İşlem
+     * numarasıyla eşler. Yanlışı gönderilirse `VPS-1007 Orjinal İşlem
      * bulunamadı` döner. Bu yüzden ödeme yanıtı `paymentId` olarak sipariş
-     * numarasını verir — sonraki işlem doğrudan onunla yapılabilsin diye.
+     * numarasını verir. Sonraki işlem doğrudan onunla yapılabilsin diye.
      * Akbank test ortamında canlı olarak doğrulandı.
      */
     it('ödeme yanıtında sipariş numarasını paymentId olarak verir', function () {
@@ -680,7 +680,7 @@ describe('Akbank Sanal POS', function () {
 
     it('iadede tutar verilmezse siparişten kalanı hesaplar', function () {
         Http::fake(['bank.test/*' => Http::sequence()
-            // İşlem geçmişi: 11.00 satış, 4.00 iade → kalan 7.00
+            // İşlem geçmişi 11.00 satış, 4.00 iade → kalan 7.00
             ->push([
                 'responseCode' => 'VPS-0000',
                 'txnDetailList' => [

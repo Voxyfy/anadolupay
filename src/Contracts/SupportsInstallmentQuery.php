@@ -14,7 +14,7 @@ use Voxyfy\AnadoluPay\Support\Money;
  * zamanla güncellenir. Sabit bir tablo tutmak yerine sorgulamak,
  * müşteriye yanlış tutar göstermeyi engeller.
  *
- * Her sağlayıcı sunmaz; PayTR, Param, Tosla ve iyzico destekler.
+ * Her sağlayıcı sunmaz. PayTR, Param, Tosla ve iyzico destekler.
  */
 interface SupportsInstallmentQuery
 {

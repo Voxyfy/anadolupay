@@ -90,7 +90,7 @@ final readonly class BankConfig
     }
 
     /**
-     * İade/iptal şifresini döndürür; tanımlı değilse normal şifreye düşer.
+     * İade/iptal şifresini döndürür. Tanımlı değilse normal şifreye düşer.
      */
     public function refundPassword(): string
     {

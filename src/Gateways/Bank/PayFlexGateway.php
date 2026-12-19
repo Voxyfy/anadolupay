@@ -27,27 +27,27 @@ use Voxyfy\AnadoluPay\Support\Money;
  * VakıfBank PayFlex V4 (MPI VPOS) Driver'ı
  *
  * Vakıfbank, Ziraat Bankası ve İş Bankası'nın PayFlex kurulumları bu
- * protokolü kullanır. Akış diğer bankalardan iki noktada ayrılır:
+ * protokolü kullanır. Akış diğer bankalardan iki noktada ayrılır.
  *
- *   1. Kart bilgisi önce MPI'ya (`Enrollment.aspx`) gönderilir; banka kartın
+ *   1. Kart bilgisi önce MPI'ya (`Enrollment.aspx`) gönderilir. Banka kartın
  *      3D programına dâhil olup olmadığını (`VERes.Status`) ve doğrudan
  *      kartın ACS adresini (`ACSUrl`) döner. 3D formu bankaya değil, kartı
  *      çıkaran bankanın ACS adresine POST edilir.
  *   2. Doğrulama sonrası provizyon isteği işlemi `MpiTransactionId` üzerinden
- *      bulur; kart bilgisi zorunlu değildir. `verify()` çağrılırken kart
- *      `order['card']` içinde verilebilir ama gerekmez — bazı kurulumlar
+ *      bulur. Kart bilgisi zorunlu değildir. `verify()` çağrılırken kart
+ *      `order['card']` içinde verilebilir ama gerekmez. Bazı kurulumlar
  *      kart gönderilmesini `1127` ile reddeder.
  *
  * Provizyon ve sorgu istekleri `VposRequest` kök elemanlı XML'in `prmstr` form
- * alanı içinde gönderilir; **enrollment ise düz form alanı bekler**. Hash
- * kullanılmaz; kimlik doğrulama MerchantId + Password iledir.
+ * alanı içinde gönderilir. **enrollment ise düz form alanı bekler**. Hash
+ * kullanılmaz. Kimlik doğrulama MerchantId + Password iledir.
  */
 class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation, SupportsPreAuthorization, SupportsRecurringPayments, SupportsStatusQuery
 {
     /** Başarılı işlem kodu. */
     protected const SUCCESS_CODE = '0000';
 
-    /** PayFlex tekrar frekansı kodları; haftalık desteklenmez. */
+    /** PayFlex tekrar frekansı kodları. Haftalık desteklenmez. */
     protected const RECURRING_FREQUENCIES = [
         RecurringPlan::FREQUENCY_DAY => 'Day',
         RecurringPlan::FREQUENCY_MONTH => 'Month',
@@ -111,7 +111,7 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
             $request['InstallmentCount'] = (string) $data->installments();
         }
 
-        // Alt bayi (sub-merchant) senaryosu; tanımlı değilse alan hiç gönderilmez.
+        // Alt bayi (sub-merchant) senaryosu. Tanımlı değilse alan hiç gönderilmez.
         // Banka yalnızca 1 (ana bayi) ve 2 (alt bayi) değerlerini tanır.
         if (($merchantType = $this->config->extra('merchant_type')) !== null) {
             $request['MerchantType'] = (string) $merchantType;
@@ -160,9 +160,9 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
         $paReq = (string) ($veres['PaReq'] ?? '');
 
         // Bazı kurulumlarda (BKM "GO Güvenli Öde") PaReq, klasik bir 3DS bloğu
-        // değil; kendi kendini gönderen bir HTML sayfasının base64'üdür. Bu
+        // değil. Kendi kendini gönderen bir HTML sayfasının base64'üdür. Bu
         // durumda doğrulama sayfası ACSUrl'de değil, o sayfanın içindeki form
-        // hedefindedir — ACSUrl'e POST edildiğinde banka 400 sayfası döner.
+        // hedefindedir. ACSUrl'e POST edildiğinde banka 400 sayfası döner.
         if (($embedded = $this->embeddedAcsForm($paReq)) !== null) {
             return ['acs_url' => $embedded['action'], 'inputs' => $embedded['inputs'], 'raw' => $response];
         }
@@ -215,7 +215,7 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
      * ACS dönüşünü doğrular ve provizyonu tamamlar.
      *
      * Provizyon isteği kart bilgisini gerektirdiği için sipariş bağlamında
-     * kart yeniden verilmelidir:
+     * kart yeniden verilmelidir.
      *
      *     new VerifyPaymentData($request->all(), order: [
      *         'id' => 'ORDER-1', 'amount' => 19.90, 'currency' => 'TRY',
@@ -258,7 +258,7 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
             'TransactionDeviceSource' => '0',
         ];
 
-        // Tutar da MPI kaydından gelir; yalnızca çağıran verdiyse iletilir.
+        // Tutar da MPI kaydından gelir. Yalnızca çağıran verdiyse iletilir.
         if (is_numeric($amount)) {
             $request['CurrencyAmount'] = $this->formatAmount(Money::of($amount, $currency));
             $request['CurrencyCode'] = Currency::numeric($currency);
@@ -317,8 +317,8 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
     /**
      * İade işlemi.
      *
-     * PayFlex iadeyi orijinal işlemin `TransactionId` değeriyle eşler;
-     * bu değeri `metadata['transaction_id']` ile geçin.
+     * PayFlex iadeyi orijinal işlemin `TransactionId` değeriyle eşler.
+     * Bu değeri `metadata['transaction_id']` ile geçin.
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
     {
@@ -361,7 +361,7 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * PayFlex dönüşü hash içermez; MPI yanıtındaki `Status` alanı esastır.
+     * PayFlex dönüşü hash içermez. MPI yanıtındaki `Status` alanı esastır.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -455,11 +455,11 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * Sipariş bağlamındaki kart; verilmemişse null.
+     * Sipariş bağlamındaki kart. Verilmemişse null.
      *
-     * 3D provizyonunda kart zorunlu değildir: banka işlemi `MpiTransactionId`
+     * 3D provizyonunda kart zorunlu değildir. Banka işlemi `MpiTransactionId`
      * üzerinden bulur. Bazı kurulumlar kart gönderilmesini açıkça reddeder
-     * (`1127`). Kart yalnızca çağıran verdiyse iletilir; böylece kart
+     * (`1127`). Kart yalnızca çağıran verdiyse iletilir. Böylece kart
      * numarasını istekler arasında saklama zorunluluğu doğmaz.
      */
     protected function cardFromOrder(VerifyPaymentData $data): ?CardData
@@ -535,9 +535,9 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
     /**
      * Search yanıtındaki işlem durumu.
      *
-     * Servis tek bir durum alanı döndürmez; durum `IsCanceled`, `IsRefunded`
+     * Servis tek bir durum alanı döndürmez. Durum `IsCanceled`, `IsRefunded`
      * gibi bayraklardan türetilir. Kısmî iade edilmiş bir işlem hâlâ tahsil
-     * edilmiş sayılır; yalnızca tamamı iade edildiğinde `refunded` olur.
+     * edilmiş sayılır. Yalnızca tamamı iade edildiğinde `refunded` olur.
      *
      * @param  array<string, mixed>  $transaction
      */
@@ -611,7 +611,7 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
     }
 
     /**
-     * İşlem tipi: PayFlex'te normal satış `Sale`, ön provizyon `Auth`tır.
+     * İşlem tipi. PayFlex'te normal satış `Sale`, ön provizyon `Auth`tır.
      */
     protected function txType(CreatePaymentData $data): string
     {
@@ -621,7 +621,7 @@ class PayFlexGateway extends AbstractBankGateway implements SupportsCancellation
     /**
      * Ön provizyonu kapatır (`Capture`).
      *
-     * PayFlex kapamayı orijinal işlemin `TransactionId` değeriyle eşler;
+     * PayFlex kapamayı orijinal işlemin `TransactionId` değeriyle eşler.
      * `metadata['transaction_id']` zorunludur.
      */
     public function capture(CapturePaymentData $data): PaymentResponse

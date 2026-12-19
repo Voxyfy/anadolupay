@@ -11,7 +11,7 @@ namespace Voxyfy\AnadoluPay\Contracts;
  * gövdesiyle kabul eder. Beklenen gövde dönmezse bildirimi başarısız
  * sayıp tekrar tekrar gönderirler.
  *
- * En bilinen örneği PayTR'dir: gövdede düz metin `OK` bekler; JSON
+ * En bilinen örneği PayTR'dir. Gövdede düz metin `OK` bekler. JSON
  * dönerseniz bildirimi saatlerce yeniden dener.
  */
 interface ProvidesWebhookAcknowledgement

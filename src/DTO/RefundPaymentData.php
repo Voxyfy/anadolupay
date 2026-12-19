@@ -34,7 +34,7 @@ readonly class RefundPaymentData
     ) {}
 
     /**
-     * İade tutarını `Money` olarak döndürür; tam iadede null.
+     * İade tutarını `Money` olarak döndürür. Tam iadede null.
      */
     public function money(): ?Money
     {
@@ -44,8 +44,8 @@ readonly class RefundPaymentData
     /**
      * Sağlayıcıya özel ek alanı okur.
      *
-     * Bazı bankalar iade için sipariş numarası dışında bir referans bekler;
-     * örneğin Garanti `ref_ret_num`, PosNet `host_ref_num` ister.
+     * Bazı bankalar iade için sipariş numarası dışında bir referans bekler.
+     * Örneğin Garanti `ref_ret_num`, PosNet `host_ref_num` ister.
      */
     public function meta(string $key, mixed $default = null): mixed
     {

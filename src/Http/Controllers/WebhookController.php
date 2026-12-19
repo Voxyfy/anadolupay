@@ -26,7 +26,7 @@ class WebhookController
     /**
      * Webhook isteğini işler.
      *
-     * Yanıt biçimi sağlayıcıya göre değişir: çoğu sağlayıcı için JSON
+     * Yanıt biçimi sağlayıcıya göre değişir. Çoğu sağlayıcı için JSON
      * yeterlidir, ancak bazıları belirli bir gövde bekler ve almazsa
      * bildirimi tekrar tekrar gönderir (örn. PayTR düz metin `OK`).
      * Bu driver'lar `ProvidesWebhookAcknowledgement` uygular.
@@ -58,7 +58,7 @@ class WebhookController
             ], 404);
 
         } catch (InvalidSignatureException $e) {
-            // İmza tutmayan bildirim onaylanmaz: sahte olabilir.
+            // İmza tutmayan bildirim onaylanmaz. Sahte olabilir.
             return response()->json([
                 'success' => false,
                 'message' => $e->getMessage(),
@@ -71,7 +71,7 @@ class WebhookController
             ], status: 400);
 
         } catch (Throwable $e) {
-            // İç hata mesajı (yapılandırma, banka adresi) dışarıya çıkmaz; raporlanır.
+            // İç hata mesajı (yapılandırma, banka adresi) dışarıya çıkmaz. Raporlanır.
             report($e);
 
             return response()->json([

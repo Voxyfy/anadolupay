@@ -13,8 +13,8 @@ use Voxyfy\AnadoluPay\Support\Money;
  * kodlarını (`Approved`, `1`, `SUCCESS`, `Basarili`, `00`) tek bir
  * sözlüğe indirgemektir. Ham yanıt `raw` içinde korunur.
  *
- * Bu sorgu, zaman aşımı gibi belirsiz durumları kapatmanın tek yoludur:
- * bir `TransportException` aldığınızda ödemenin gerçekleşip
+ * Bu sorgu, zaman aşımı gibi belirsiz durumları kapatmanın tek yoludur.
+ * Bir `TransportException` aldığınızda ödemenin gerçekleşip
  * gerçekleşmediğini yalnızca bankaya sorarak öğrenebilirsiniz.
  */
 readonly class StatusResponse
@@ -70,8 +70,8 @@ readonly class StatusResponse
     /**
      * Banka bu sipariş numarasını tanımadı.
      *
-     * Ödeme başlatılmadan önce zaman aşımı alınmışsa beklenen sonuç budur:
-     * işlem bankaya hiç ulaşmamıştır.
+     * Ödeme başlatılmadan önce zaman aşımı alınmışsa beklenen sonuç budur.
+     * İşlem bankaya hiç ulaşmamıştır.
      */
     public static function notFound(?string $orderId = null, array $raw = []): self
     {
@@ -86,7 +86,7 @@ readonly class StatusResponse
     /**
      * Para tahsil edildi mi?
      *
-     * Ön provizyon `false` döndürür: tutar bloke edilmiştir ama henüz
+     * Ön provizyon `false` döndürür. Tutar bloke edilmiştir ama henüz
      * tahsil edilmemiştir.
      */
     public function isPaid(): bool

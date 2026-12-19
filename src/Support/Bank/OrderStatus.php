@@ -9,23 +9,23 @@ use Voxyfy\AnadoluPay\DTO\StatusResponse;
 /**
  * Banka Durum Kodları Sözlüğü
  *
- * Her banka sipariş durumunu farklı kodlarla bildirir: NestPay tek harf
+ * Her banka sipariş durumunu farklı kodlarla bildirir. NestPay tek harf
  * (`A`, `V`, `PN`), Kuveyt Türk sayı (`1`, `4`, `6`), Param büyük harfli
  * dizgi (`SUCCESS`, `PARTIAL_REFUND`), Akbank ise Türkçe kelime
  * (`Başarılı`, `İptal`). Bu sınıf hepsini `StatusResponse` sabitlerine
  * indirger.
  *
- * Tanınmayan kodlar `STATUS_UNKNOWN` döner; sessizce "başarılı" saymak
+ * Tanınmayan kodlar `STATUS_UNKNOWN` döner. Sessizce "başarılı" saymak
  * yerine bilinmediğini söylemek doğru davranıştır.
  *
  * Bu tabloların kaynağı paketin kodu değil, `data/order-status.json`
  * dosyasıdır. Aynı dosya AnadoluPay'in Node ve Go paketlerinde de
- * birebir aynı içerikle taşınır: bir eşleme değiştiğinde üçünde
+ * birebir aynı içerikle taşınır. Bir eşleme değiştiğinde üçünde
  * birlikte değişmesi gerekir, çünkü aynı bankanın aynı kodu üç dilde
  * farklı duruma eşlenirse sapma sessizce olur.
  *
- * Dosyanın kanonik hâli github.com/Voxyfy/anadolupay-data deposunda;
- * paketlerdeki kopyalar oradan alınır. Buradaki tablonun o dosyadan
+ * Dosyanın kanonik hâli github.com/Voxyfy/anadolupay-data deposunda.
+ * Paketlerdeki kopyalar oradan alınır. Buradaki tablonun o dosyadan
  * ayrılması `tests/DataConformanceTest.php` tarafından yakalanır.
  */
 final class OrderStatus
@@ -106,7 +106,7 @@ final class OrderStatus
      * Craftgate ödeme durumları.
      *
      * Craftgate iadeyi ödemenin durumunda değil ayrı bir iade kaydında
-     * tutar; bu yüzden sözlükte `refunded` karşılığı yoktur.
+     * tutar. Bu yüzden sözlükte `refunded` karşılığı yoktur.
      */
     public const CRAFTGATE = [
         'SUCCESS' => StatusResponse::STATUS_PAID,
@@ -119,7 +119,7 @@ final class OrderStatus
     /**
      * Moka `PaymentStatus` kodları.
      *
-     * Bu kod tek başına yeterli değildir: işlemin başarılı olup olmadığını
+     * Bu kod tek başına yeterli değildir. İşlemin başarılı olup olmadığını
      * `TrxStatus` söyler. Driver önce onu kontrol eder.
      */
     public const MOKA = [
@@ -133,7 +133,7 @@ final class OrderStatus
     /**
      * Paratika işlem durumları.
      *
-     * `MR` (manuel inceleme) kasıtlı olarak `pending`dir: işlem henüz
+     * `MR` (manuel inceleme) kasıtlı olarak `pending`dir. İşlem henüz
      * sonuçlanmamıştır, başarılı da başarısız da sayılamaz.
      */
     public const PARATIKA = [

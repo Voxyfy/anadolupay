@@ -7,9 +7,9 @@ namespace Voxyfy\AnadoluPay\Contracts;
 /**
  * Tekrarlayan Ödeme Destekleyen Driver
  *
- * Plan, ilk ödemeyle birlikte bankaya bildirilir; sonraki çekimleri banka
+ * Plan, ilk ödemeyle birlikte bankaya bildirilir. Sonraki çekimleri banka
  * kendisi başlatır. Bu yüzden ayrı bir metot yerine, ödeme verisine
- * `metadata['recurring']` olarak bir `RecurringPlan` eklenir:
+ * `metadata['recurring']` olarak bir `RecurringPlan` eklenir.
  *
  *     new CreatePaymentData(
  *         amount: 49.90,
@@ -17,7 +17,7 @@ namespace Voxyfy\AnadoluPay\Contracts;
  *         metadata: ['recurring' => new RecurringPlan(1, RecurringPlan::FREQUENCY_MONTH, 12)],
  *     );
  *
- * Bu arayüz yalnızca yeteneği bildirir; `instanceof` ile kontrol edin.
+ * Bu arayüz yalnızca yeteneği bildirir. `instanceof` ile kontrol edin.
  * Asseco/NestPay, Garanti, PayFlex ve Akbank POS destekler.
  */
 interface SupportsRecurringPayments

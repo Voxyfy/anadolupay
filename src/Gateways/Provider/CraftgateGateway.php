@@ -28,26 +28,26 @@ use Voxyfy\AnadoluPay\Support\Money;
  *
  * Craftgate bir bankanın sanal POS'u değil, birden çok POS'u tek API
  * arkasında toplayan bir ödeme orkestrasyon platformudur. Bu yüzden akış
- * paketteki banka driver'larından iki noktada ayrılır:
+ * paketteki banka driver'larından iki noktada ayrılır.
  *
  *   - Müşteri bir banka geçidine form POST edilmez. `3ds-init` ucu hazır
- *     bir HTML sayfası (base64) döner; sayfa doğrudan tarayıcıya basılır.
+ *     bir HTML sayfası (base64) döner. Sayfa doğrudan tarayıcıya basılır.
  *     Bu sayfa `PaymentResponse::$htmlContent` içinde taşınır.
  *   - Tutarlar kuruş değil, ondalık sayı olarak gönderilir (`price`).
  *
- * Kimlik doğrulama (v1):
+ * Kimlik doğrulama (v1).
  *
  *     x-signature = base64( sha256( baseUrl + path + apiKey + secretKey + rndKey + gövde ) )
  *
- * İmza gövdenin **gönderilen baytları** üzerinden hesaplanır; bu yüzden
+ * İmza gövdenin **gönderilen baytları** üzerinden hesaplanır. Bu yüzden
  * gövde burada bir kez kodlanır ve aynı dizgi hem imzalanıp hem gönderilir.
  * Gövdeyi imzaladıktan sonra yeniden kodlamak "Signature is not equal!"
  * hatasının en yaygın sebebidir.
  *
  * 3D dönüş imzası ayrı bir anahtarla (3D Secure Callback Key) ve farklı
- * bir şemayla hesaplanır: `sha256_hex` ve `###` ayracı.
+ * bir şemayla hesaplanır. `sha256_hex` ve `###` ayracı.
  *
- * Kaynak: craftgate/craftgate-php-client (`src/Util/Signature.php`,
+ * Kaynak craftgate/craftgate-php-client (`src/Util/Signature.php`,
  * `src/Adapter/PaymentAdapter.php`) ve craftgate-java-client. Her iki
  * imza şeması da o depoların resmi test vektörleriyle doğrulanmıştır.
  */
@@ -59,13 +59,13 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     /**
      * 3D dönüşünde ödemenin hâlâ tamamlanmayı beklediğini bildiren durum.
      *
-     * Craftgate bazı kurulumlarda provizyonu kendisi kapatır; yalnızca bu
+     * Craftgate bazı kurulumlarda provizyonu kendisi kapatır. Yalnızca bu
      * değer geldiğinde `3ds-complete` isteği gönderilmelidir.
      */
     protected const COMPLETE_STATUS_WAITING = 'WAITING';
 
     /**
-     * 3D akışı: Craftgate hazır bir HTML sayfası döner.
+     * 3D akışı. Craftgate hazır bir HTML sayfası döner.
      */
     protected function performCreatePayment(CreatePaymentData $data): PaymentResponse
     {
@@ -90,7 +90,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
             paymentId: $this->pick($response, ['paymentId']) ?? $data->orderId,
             redirectUrl: $redirect,
             raw: $response,
-            // Sayfa base64 kodlu gelir; çözülemezse ham hâliyle taşınır.
+            // Sayfa base64 kodlu gelir. Çözülemezse ham hâliyle taşınır.
             htmlContent: $html !== null ? (base64_decode($html, true) ?: $html) : null,
         );
     }
@@ -155,7 +155,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     /**
      * 3D dönüş imzası.
      *
-     * Üye işyeri panelindeki **3D Secure Callback Key** ile hesaplanır;
+     * Üye işyeri panelindeki **3D Secure Callback Key** ile hesaplanır.
      * API imzasının anahtarı ve algoritması farklıdır.
      *
      * @param  array<string, mixed>  $payload
@@ -249,13 +249,13 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     /**
      * İade.
      *
-     * Craftgate'te iki ayrı uç vardır: `/refunds` ödemenin tamamını iade
+     * Craftgate'te iki ayrı uç vardır. `/refunds` ödemenin tamamını iade
      * eder, kısmi iade ise işlem (transaction) bazındadır. Kısmi iade için
-     * `metadata['payment_transaction_id']` verilmelidir; Craftgate bir
+     * `metadata['payment_transaction_id']` verilmelidir. Craftgate bir
      * ödemeyi birden çok satıcı işlemine bölebildiği için hangi işlemin
      * iade edileceğini paket kendi başına seçemez.
      *
-     * Gün içi iptal ayrı bir uç değildir; Craftgate henüz mutabakata
+     * Gün içi iptal ayrı bir uç değildir. Craftgate henüz mutabakata
      * girmemiş işlemi kendisi void olarak geçer.
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
@@ -298,7 +298,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     /**
      * Ön provizyonu kapatır.
      *
-     * `orderId` burada Craftgate'in sayısal `paymentId` değeridir; ön
+     * `orderId` burada Craftgate'in sayısal `paymentId` değeridir. Ön
      * provizyon yanıtındaki `id` alanından gelir.
      */
     public function capture(CapturePaymentData $data): PaymentResponse
@@ -318,7 +318,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
      * Ödeme durumunu sorgular.
      *
      * Sayısal bir değer Craftgate `paymentId`si sayılır ve doğrudan
-     * okunur; aksi hâlde `conversationId` ile raporlama ucunda aranır.
+     * okunur. Aksi hâlde `conversationId` ile raporlama ucunda aranır.
      */
     public function status(string $orderId, array $context = []): StatusResponse
     {
@@ -515,7 +515,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     /**
      * Tutarı Craftgate'in beklediği ondalık sayıya çevirir.
      *
-     * Değer kuruş cinsinden tam sayıdan üretilir; ödeme yolunda float
+     * Değer kuruş cinsinden tam sayıdan üretilir. Ödeme yolunda float
      * aritmetiği yapılmaz.
      */
     protected function amount(Money $money): float
@@ -612,7 +612,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     }
 
     /**
-     * Craftgate yanıtları `data` zarfı içinde döner; hatalar `errors`
+     * Craftgate yanıtları `data` zarfı içinde döner. Hatalar `errors`
      * altında gelir ve HTTP durum kodu 4xx olur.
      *
      * @param  array<string, mixed>  $response
@@ -665,7 +665,7 @@ class CraftgateGateway extends AbstractBankGateway implements SupportsBinQuery, 
     }
 
     /**
-     * Craftgate `paymentId` değerleri sayısaldır; sipariş numarası
+     * Craftgate `paymentId` değerleri sayısaldır. Sipariş numarası
      * (conversationId) genellikle değildir.
      */
     protected function isPaymentId(string $value): bool

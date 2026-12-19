@@ -42,7 +42,7 @@ describe('sahte geçit', function () {
     });
 
     it('varsayılan olarak her zaman başarılıdır', function () {
-        // Rastgelelik testleri kırılgan yapar; sahte geçit öngörülebilir olmalı.
+        // Rastgelelik testleri kırılgan yapar. Sahte geçit öngörülebilir olmalı.
         for ($i = 0; $i < 20; $i++) {
             expect($this->gateway->createPayment(fakeOrder("ORDER-{$i}"))->success)->toBeTrue();
         }
@@ -175,7 +175,7 @@ describe('webhook güvenlik sıkılaştırması', function () {
             'endpoints' => ['payment_api' => 'https://paytr.test'],
         ]);
 
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; kabul edilmemeli.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Kabul edilmemeli.
         $forged = base64_encode(hash_hmac('sha256', 'ORDER-1SALTsuccess19990', '', true));
 
         $response = $this->post('/anadolupay/webhook/paytr', [

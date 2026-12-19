@@ -16,7 +16,7 @@ use Voxyfy\AnadoluPay\Tests\Support\BankTestConfig;
 
 /**
  * Vakıf Katılım, Kuveyt Türk ile aynı imza algoritmasını kullanır ama
- * istek şeması ve uç noktaları farklıdır: işlem tipi URL'in son
+ * istek şeması ve uç noktaları farklıdır. İşlem tipi URL'in son
  * parçasıdır. Bu testler o ayrımı ve yanıt eşlemesini kilitler.
  */
 function vakifKatilim(array $overrides = []): VakifKatilimGateway

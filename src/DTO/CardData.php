@@ -68,7 +68,7 @@ final readonly class CardData
     }
 
     /**
-     * Son kullanma yılını 2 haneli döndürür (örn: 30).
+     * Son kullanma yılını 2 haneli döndürür (örn. 30).
      */
     public function expireYearShort(): string
     {
@@ -76,7 +76,7 @@ final readonly class CardData
     }
 
     /**
-     * Son kullanma yılını 4 haneli döndürür (örn: 2030).
+     * Son kullanma yılını 4 haneli döndürür (örn. 2030).
      */
     public function expireYearLong(): string
     {
@@ -88,7 +88,7 @@ final readonly class CardData
     /**
      * Son kullanma tarihini istenen formatta döndürür.
      *
-     * Desteklenen formatlar PHP date() söz dizimindedir; örn:
+     * Desteklenen formatlar PHP date() söz dizimindedir. örn.
      * 'my' => 0130, 'm/y' => 01/30, 'ym' => 3001, 'Ym' => 203001.
      */
     public function expiry(string $format): string

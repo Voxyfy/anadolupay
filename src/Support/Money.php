@@ -11,12 +11,12 @@ use Voxyfy\AnadoluPay\Support\Bank\Currency;
  * Para Tutarı
  *
  * Tutarı her zaman **kuruş cinsinden tam sayı** olarak taşır. Ödeme
- * yolunda float aritmetiği yapılmaz: `0.1 + 0.2 !== 0.3` olduğu için
+ * yolunda float aritmetiği yapılmaz. `0.1 + 0.2 !== 0.3` olduğu için
  * float ile hesaplanan bir tutar, imzaya giren dizgiyi bir kuruş
  * kaydırabilir ve banka işlemi reddeder.
  *
- * Bankalar aynı tutarı üç farklı biçimde ister; her biçimin kendi
- * dönüştürücüsü vardır:
+ * Bankalar aynı tutarı üç farklı biçimde ister. Her biçimin kendi
+ * dönüştürücüsü vardır.
  *
  *   19990 kuruş → minorUnits()        => "19990"   (Garanti, PosNet, Kuveyt)
  *                 toDecimalString()   => "199.90"  (Akbank POS, PayFlex, iyzico)
@@ -36,7 +36,7 @@ final readonly class Money
     /**
      * Kuruş cinsinden tam sayıdan tutar üretir.
      *
-     * Kesinlik kaybı olmayan tek yol budur; mümkünse bunu kullanın.
+     * Kesinlik kaybı olmayan tek yol budur. Mümkünse bunu kullanın.
      */
     public static function fromMinorUnits(int $minorUnits, string $currency = 'TRY'): self
     {
@@ -46,7 +46,7 @@ final readonly class Money
     /**
      * Ondalıklı bir tutardan (199.90) üretir.
      *
-     * Float verildiğinde önce iki ondalık haneye yuvarlanır; bu, ikili
+     * Float verildiğinde önce iki ondalık haneye yuvarlanır. Bu, ikili
      * gösterim artıklarının (199.90000000000001) kuruşa taşmasını önler.
      *
      * @throws PaymentFailedException Tutar sayı değilse
@@ -73,7 +73,7 @@ final readonly class Money
      * Verilen değer zaten Money ise onu, değilse ondalıklı tutar olarak
      * yorumlanmış hâlini döndürür.
      *
-     * Geriye dönük uyumluluk için: paketin ilk sürümünde tutarlar float
+     * Geriye dönük uyumluluk için. Paketin ilk sürümünde tutarlar float
      * olarak veriliyordu ve öyle verilmeye devam edilebilir.
      */
     public static function of(self|float|int|string $amount, string $currency = 'TRY'): self
@@ -82,7 +82,7 @@ final readonly class Money
     }
 
     /**
-     * Sabit iki ondalıklı gösterim: "199.90".
+     * Sabit iki ondalıklı gösterim "199.90".
      */
     public function toDecimalString(): string
     {
@@ -93,7 +93,7 @@ final readonly class Money
     }
 
     /**
-     * PHP'nin float gösterimiyle aynı doğal biçim: "199.9", "100".
+     * PHP'nin float gösterimiyle aynı doğal biçim "199.9", "100".
      *
      * NestPay ve PayFor bu biçimi bekler. İmza gönderilen dizgi üzerinden
      * hesaplandığı için biçimin birebir korunması zorunludur.
@@ -110,7 +110,7 @@ final readonly class Money
     }
 
     /**
-     * Kuruş cinsinden tutarın dizgi hâli: "19990".
+     * Kuruş cinsinden tutarın dizgi hâli. "19990".
      */
     public function toMinorUnitsString(): string
     {
@@ -118,7 +118,7 @@ final readonly class Money
     }
 
     /**
-     * Para biriminin ISO 4217 sayısal kodu: "949".
+     * Para biriminin ISO 4217 sayısal kodu. "949".
      */
     public function numericCurrency(): string
     {

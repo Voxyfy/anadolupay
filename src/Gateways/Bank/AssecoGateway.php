@@ -24,12 +24,12 @@ use Voxyfy\AnadoluPay\Support\Money;
 /**
  * Asseco / Payten (NestPay, eski adıyla EST) Sanal POS Driver'ı
  *
- * Türkiye'de en yaygın sanal POS altyapısıdır. Aynı protokolü kullanan bankalar:
+ * Türkiye'de en yaygın sanal POS altyapısıdır. Aynı protokolü kullanan bankalar.
  * Akbank, İş Bankası, Ziraat Bankası, Halkbank, QNB Finansbank, TEB,
  * Şekerbank, Anadolubank ve ING.
  *
- * Protokol özeti:
- *   - 3D formu `hashAlgorithm=ver3` ile imzalanır: alanlar doğal sırada
+ * Protokol özeti.
+ *   - 3D formu `hashAlgorithm=ver3` ile imzalanır. Alanlar doğal sırada
  *     sıralanır, `hash`/`encoding` alanları çıkarılır, sona secret key
  *     eklenir, değerler `|` ile birleştirilir ve sha512 + base64 alınır.
  *   - Provizyon/iade/iptal istekleri `CC5Request` kök elemanlı XML'dir.
@@ -84,7 +84,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
         }
 
         // NestPay tekrarlayan ödeme planını 3D formunda değil provizyon
-        // isteğinde taşır; plan varlığı burada yalnızca doğrulanır.
+        // isteğinde taşır. Plan varlığı burada yalnızca doğrulanır.
         $this->recurringPlan($data);
 
         $inputs['hash'] = $this->createHash($inputs);
@@ -93,7 +93,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
-     * NestPay tek bir 3D geçidi kullanır; model `storetype` alanıyla belirlenir.
+     * NestPay tek bir 3D geçidi kullanır. Model `storetype` alanıyla belirlenir.
      * 3D Host için ayrı bir uç tanımlıysa o kullanılır.
      */
     protected function gateway3dUrl(CreatePaymentData $data): string
@@ -111,7 +111,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['HASH']);
@@ -134,7 +134,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
-     * Banka `storetype` alanını dönüşte aynen geri gönderir; ödeme modelini
+     * Banka `storetype` alanını dönüşte aynen geri gönderir. Ödeme modelini
      * buradan okuyabiliyoruz.
      *
      * @param  array<string, mixed>  $payload
@@ -178,7 +178,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
      */
     protected function mapCallbackResponse(array $payload): VerificationResponse
     {
-        // 3D Pay / 3D Host: provizyon banka tarafında yapıldı, sonuç dönüşte.
+        // 3D Pay / 3D Host. Provizyon banka tarafında yapıldı, sonuç dönüşte.
         $approved = $this->pick($payload, ['ProcReturnCode']) === self::SUCCESS_CODE;
 
         return new VerificationResponse(
@@ -304,14 +304,14 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
         $extra = is_array($response['Extra'] ?? null) ? $response['Extra'] : [];
 
         // Sorgu yanıtında `ORDERSTATUS` tek harflik bir durum kodu değil,
-        // birleşik bir alandır: "ORD_ID:… TRANS_STAT:… AUTH_CODE:…".
-        // Çözümlenen alanlar `Extra`ya katılır; böylece aşağıdaki aramalar
+        // birleşik bir alandır. "ORD_ID:… TRANS_STAT:… AUTH_CODE:…".
+        // Çözümlenen alanlar `Extra`ya katılır. Böylece aşağıdaki aramalar
         // hem birleşik hem düz gelen kurulumlarda çalışır.
         $raw = $this->pick($extra, ['ORDERSTATUS']);
         $extra += $this->parseOrderStatus($raw);
 
         // Alanın birleşik olup olmadığını içeriğine göre değil biçimine göre
-        // ayırmak gerekir: sipariş bulunamadığında birleşik alan gelir ama
+        // ayırmak gerekir. Sipariş bulunamadığında birleşik alan gelir ama
         // içi boştur. Ham dizgiye düşülürse o boş şablon durum kodu sanılır.
         $compound = $raw !== null && str_contains($raw, ':');
 
@@ -319,7 +319,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
             ? $this->pick($extra, ['TRANS_STAT', 'ORD_STAT'])
             : ($raw ?? $this->pick($extra, ['ORD_STAT', 'TRANS_STAT']));
 
-        // Sipariş yoksa banka tüm alanları boş döndürür; `ORDERSTATUS`
+        // Sipariş yoksa banka tüm alanları boş döndürür. `ORDERSTATUS`
         // alanı dolu görünse bile içi boştur.
         if ($orderStatus === null) {
             return StatusResponse::notFound($orderId, $response);
@@ -330,17 +330,17 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
             status: OrderStatus::map($orderStatus, OrderStatus::NESTPAY),
             orderId: $orderId,
             paymentId: $this->pick($response, ['TransId']),
-            // Birleşik alandaki tutarlar **kuruş** cinsindendir; düz gelen
+            // Birleşik alandaki tutarlar **kuruş** cinsindendir. Düz gelen
             // `Extra.ORIG_TRANS_AMT` ise ondalıktır. Gerçek terminalde
-            // 100,00 TL'lik ödeme `ORIG_TRANS_AMT:10000` olarak döndü —
-            // ondalık sayılırsa tutar 100 kat büyük raporlanır.
+            // 100,00 TL'lik ödeme `ORIG_TRANS_AMT:10000` olarak döndü.
+            // Ondalık sayılırsa tutar 100 kat büyük raporlanır.
             amount: $compound
                 ? $this->parseMinorAmount($this->pick($extra, ['ORIG_TRANS_AMT', 'CAPTURE_AMT']))
                 : $this->parseAmount($this->pick($extra, ['ORIG_TRANS_AMT'])),
             transactionTime: $this->pick($extra, ['TRXDATE', 'AUTH_DTTM']),
-            // Sorgu yanıtında maskeli kart `Extra.PAN` alanındadır; ödeme
+            // Sorgu yanıtında maskeli kart `Extra.PAN` alanındadır. Ödeme
             // yanıtlarındaki `MaskedPan` sorguda gelmez. Kart, bankanın
-            // döndürdüğü biçimde bırakılır — NestPay araya boşluk koyar
+            // döndürdüğü biçimde bırakılır. NestPay araya boşluk koyar
             // ("5571 13** **** 5575"), uydurup sıkıştırmıyoruz.
             maskedCardNumber: $this->pick($extra, ['PAN'])
                 ?? $this->pick($response, ['MaskedPan']),
@@ -362,12 +362,12 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
     /**
      * Birleşik `ORDERSTATUS` alanını ayrıştırır.
      *
-     * Banka şu biçimde döndürür; değerler boşluk içerebildiği için
-     * (tarihler) ayrıştırma bilinen anahtarlara göre yapılır:
+     * Banka şu biçimde döndürür. Değerler boşluk içerebildiği için
+     * (tarihler) ayrıştırma bilinen anahtarlara göre yapılır.
      *
      *     ORD_ID:ZR-1 CHARGE_TYPE_CD:S ORIG_TRANS_AMT:1.00 TRANS_STAT:A …
      *
-     * Değerlerin tamamı boşsa dizi boş döner — sipariş bulunamamış demektir.
+     * Değerlerin tamamı boşsa dizi boş döner. Sipariş bulunamamış demektir.
      *
      * @return array<string, string>
      */
@@ -428,7 +428,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
             }
 
             // `null` boş dizgi sayılır, atlanmaz. Banka boş alanları hash'e
-            // boş dizgi olarak katar; Laravel'in `ConvertEmptyStringsToNull`
+            // boş dizgi olarak katar. Laravel'in `ConvertEmptyStringsToNull`
             // middleware'i ise dönüş yükündeki boş alanları `null` yapar.
             // Atlanırsa o alanlar hash'ten düşer ve **her** 3D dönüşü imza
             // hatası verir.
@@ -465,10 +465,10 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
      * NestPay tek çekimde taksit alanını boş bekler.
      */
     /**
-     * NestPay işlem modu: `P` canlı, `T` test.
+     * NestPay işlem modu. `P` canlı, `T` test.
      *
      * `T` gönderildiğinde işlem bankaya ulaşır ama finansal kayda geçmez.
-     * Test terminallerinde iki değer de kabul edilir; ayrımı yapmak, canlı
+     * Test terminallerinde iki değer de kabul edilir. Ayrımı yapmak, canlı
      * terminale `test_mode` ile bağlananın gerçekten tahsilat yapmamasını
      * sağlar.
      */
@@ -538,7 +538,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
     }
 
     /**
-     * İşlem tipi: normal satış `Auth`, ön provizyon `PreAuth`.
+     * İşlem tipi. Normal satış `Auth`, ön provizyon `PreAuth`.
      */
     protected function txType(CreatePaymentData $data): string
     {
@@ -616,7 +616,7 @@ class AssecoGateway extends AbstractBankGateway implements SupportsCancellation,
 
         return [
             'PbOrder' => [
-                // 0: taksitsiz varsayılan sipariş tipi
+                // 0 taksitsiz varsayılan sipariş tipi
                 'OrderType' => '0',
                 'OrderFrequencyInterval' => (string) $plan->interval,
                 'OrderFrequencyCycle' => $plan->frequencyCode(self::RECURRING_FREQUENCIES),

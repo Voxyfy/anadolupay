@@ -26,39 +26,39 @@ use Voxyfy\AnadoluPay\Support\Money;
  *
  * Tami, düz JSON tabanlı, modern bir sanal POS/PSP API'sidir (Craftgate'e
  * yakın bir seviyede). Auth + 3D başlatma tek bir uca gider
- * (`/payment/auth`); 3D doğrulaması tamamlandığında banka `callbackUrl`'e
+ * (`/payment/auth`). 3D doğrulaması tamamlandığında banka `callbackUrl`'e
  * POST eder, ardından **ayrı bir `/payment/complete-3ds` isteği** parayı
  * fiilen çeker. Bu yüzden `performCreatePayment()`/`performVerify()`
  * (KuveytPos/Craftgate gibi) tamamen override edilir.
  *
- * Kimlik doğrulama iki katmanlıdır:
- *   1. `PG-Auth-Token` header'ı: `merchantNumber:terminalNumber:hash`,
+ * Kimlik doğrulama iki katmanlıdır.
+ *   1. `PG-Auth-Token` header'ı `merchantNumber:terminalNumber:hash`,
  *      hash = base64(sha256(merchantNumber+terminalNumber+secretKey)).
- *   2. Gövdedeki `securityHash` alanı: HS512 ile imzalanmış bir JWT
- *      (JWS compact serileştirme) — header `{alg:HS512,typ:JWT,kid}`,
+ *   2. Gövdedeki `securityHash` alanı. HS512 ile imzalanmış bir JWT
+ *      (JWS compact serileştirme). Header `{alg:HS512,typ:JWT,kid}`,
  *      payload gövdenin (securityHash hariç) JSON'u, anahtar üye işyeri
  *      panelinden alınan JWK `k` değeri.
  *
- * **Bilinen sınırlar — henüz gerçek bir sandbox'a karşı doğrulanmadı:**
+ * **Bilinen sınırlar. Henüz gerçek bir sandbox'a karşı doğrulanmadı.**
  *   - `securityHash` için JWT/JWS yorumu "Security Hash Hesaplama"
- *     sayfasındaki somut kod örneğine (JWSObject/MACSigner) dayanır;
- *     ama diğer sayfalardaki örnek `securityHash` değerleri nokta
+ *     sayfasındaki somut kod örneğine (JWSObject/MACSigner) dayanır.
+ *     Ama diğer sayfalardaki örnek `securityHash` değerleri nokta
  *     içermiyor (düz bir HMAC digest'i gibi görünüyor, JWT gibi değil).
- *     Dokümantasyon bu noktada kendi içinde çelişkili — bkz. `securityHash()`.
- *   - Ön provizyon kapama ucu (`/payment/post-auth`) doğrulanmadı;
+ *     Dokümantasyon bu noktada kendi içinde çelişkili. Bkz. `securityHash()`.
+ *   - Ön provizyon kapama ucu (`/payment/post-auth`) doğrulanmadı.
  *     `/payment/pre-auth` ile aynı adlandırma kalıbından tahmin edildi.
  *   - 3D dönüş callback'inin imzası (`hashedData`, HMAC-SHA256) Tami'nin
- *     kendi dokümantasyonunda formülsüz bırakılmıştı; alan sırası ve
- *     anahtarı bağımsız bir kaynaktan doğrulandı — bkz. `checkCallbackHash()`.
+ *     kendi dokümantasyonunda formülsüz bırakılmıştı. Alan sırası ve
+ *     anahtarı bağımsız bir kaynaktan doğrulandı. Bkz. `checkCallbackHash()`.
  *     Tami'nin resmî bir onayı değil, sandbox'a karşı test edilmedi.
  *   - İptal (`cancel`) ve iade (`performRefund`) dokümantasyonda **aynı
- *     uca** (`/payment/reverse`) gidiyor; ikisi arasında protokol
+ *     uca** (`/payment/reverse`) gidiyor. İkisi arasında protokol
  *     seviyesinde bir fark bulunamadı.
  */
 class TamiGateway extends AbstractBankGateway implements SupportsCancellation, SupportsPreAuthorization, SupportsStatusQuery
 {
     /**
-     * 3D başlatma isteğinin akışı: banka hazır bir HTML sayfası döner.
+     * 3D başlatma isteğinin akışı. Banka hazır bir HTML sayfası döner.
      */
     protected function performCreatePayment(CreatePaymentData $data): PaymentResponse
     {
@@ -149,7 +149,7 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
     }
 
     /**
-     * Alıcı bilgisi. Tami `name`/`surName`'i ayrı alanlar olarak ister;
+     * Alıcı bilgisi. Tami `name`/`surName`'i ayrı alanlar olarak ister.
      * `customer['first_name']`/`['last_name']` verilmemişse tek bir
      * `name` alanı ilk boşluktan bölünür.
      *
@@ -178,7 +178,7 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
     /**
      * 3D dönüşünü doğrular ve `complete-3ds` ile parayı çeker.
      *
-     * Standart `verify()` akışı burada uymuyor: provizyon isteği (`provision()`)
+     * Standart `verify()` akışı burada uymuyor. Provizyon isteği (`provision()`)
      * yalnızca `orderId` alır, banka dönüşünün diğer alanlarını kullanmaz.
      */
     protected function performVerify(VerifyPaymentData $data): VerificationResponse
@@ -226,16 +226,16 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
      *   cardOrganization+cardBrand+cardType+maskedNumber+installmentCount+
      *   currencyCode+txnAmount+orderId+systemTime+success, secretKey)).
      *
-     * Tami'nin kendi dokümantasyonu bu formülü hiç vermiyordu; alan
+     * Tami'nin kendi dokümantasyonu bu formülü hiç vermiyordu. Alan
      * sırası ve anahtar (PG-Auth-Token'daki `secretKey`, ayrı bir anahtar
      * değil) bağımsız bir kaynaktan doğrulandı. Tami'nin resmî bir onayı
-     * değil, gerçek bir sandbox'a karşı test edilmedi — dikkatli kullanın.
+     * değil, gerçek bir sandbox'a karşı test edilmedi. Dikkatli kullanın.
      *
      * @param  array<string, mixed>  $payload
      */
     protected function checkCallbackHash(array $payload): bool
     {
-        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir; doğrulama yolunda da zorunlu.
+        // Boş anahtarla üretilen hash dışarıdan hesaplanabilir. Doğrulama yolunda da zorunlu.
         $this->config->require(['secretKey']);
 
         $incoming = $this->pick($payload, ['hashedData']);
@@ -321,7 +321,7 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
 
     /**
      * `performCreatePayment()` tamamen override edildiği için bu yol
-     * kullanılmaz; abstract sözleşmeyi karşılamak için burada.
+     * kullanılmaz. abstract sözleşmeyi karşılamak için burada.
      *
      * @return array<string, mixed>
      */
@@ -332,7 +332,7 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
 
     /**
      * İade. Tami dokümantasyonunda iptalle aynı uca (`/payment/reverse`)
-     * gider; kısmi iade için `amount` alanı kullanılır.
+     * gider. Kısmi iade için `amount` alanı kullanılır.
      */
     protected function performRefund(RefundPaymentData $data): RefundResponse
     {
@@ -341,7 +341,7 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
 
     /**
      * Gün sonu öncesi iptal. Dokümantasyonda iade ile **aynı uç**
-     * (`/payment/reverse`) — protokol seviyesinde bir fark bulunamadı.
+     * (`/payment/reverse`). Protokol seviyesinde bir fark bulunamadı.
      */
     public function cancel(RefundPaymentData $data): RefundResponse
     {
@@ -385,7 +385,7 @@ class TamiGateway extends AbstractBankGateway implements SupportsCancellation, S
      * Ön provizyonu kapatır.
      *
      * **Doğrulanmadı:** dokümantasyondaki "Ön Otorizasyon Kapama" sayfasının
-     * içeriğini okuyamadım; uç, `pre-auth`/`auth` adlandırma kalıbından
+     * içeriğini okuyamadım. Uç, `pre-auth`/`auth` adlandırma kalıbından
      * (`/payment/post-auth`) tahmin edildi. Gerçek sandbox'a karşı
      * doğrulanana kadar dikkatli kullanın.
      */

@@ -40,8 +40,8 @@ describe('hata sınıflandırması', function () {
     });
 
     it('zaman aşımını tekrar denenemez olarak işaretler', function () {
-        // Zaman aşımında istek bankaya ulaşmış ve işlenmiş olabilir;
-        // körlemesine tekrar denemek çift çekim üretir.
+        // Zaman aşımında istek bankaya ulaşmış ve işlenmiş olabilir.
+        // Körlemesine tekrar denemek çift çekim üretir.
         Http::fake(fn () => throw new ConnectionException('cURL error 28: Operation timed out'));
 
         try {
@@ -142,7 +142,7 @@ describe('yeniden deneme', function () {
         try {
             $client->postXml('https://bank.test/api', ['a' => 'b'], 'r');
         } catch (GatewayHttpException) {
-            // Beklenen: istek bankaya ulaştı, tekrar denemek güvenli değil.
+            // Beklenen sonuç şudur. İstek bankaya ulaştı, tekrar denemek güvenli değil.
         }
 
         expect($attempts)->toBe(1);
@@ -228,7 +228,7 @@ describe('event’ler', function () {
             BankTestConfig::make(AssecoGateway::class)->refund(new RefundPaymentData('ORDER-1'));
             $this->fail('İstisna bekleniyordu.');
         } catch (GatewayHttpException) {
-            // Beklenen: event yayınlanır ama istisna yukarı çıkmaya devam eder.
+            // Beklenen sonuç şudur. Event yayınlanır ama istisna yukarı çıkmaya devam eder.
         }
 
         Event::assertDispatched(PaymentFailed::class, fn (PaymentFailed $event) => $event->orderId === 'ORDER-1'
@@ -293,7 +293,7 @@ describe('mükerrer ödeme koruması', function () {
     it('başarısız ödeme kilidi serbest bırakır', function () {
         $gateway = BankTestConfig::make(AssecoGateway::class);
 
-        // Kart bilgisi olmadan başlatma hata verir; kilit kalmamalıdır.
+        // Kart bilgisi olmadan başlatma hata verir. Kilit kalmamalıdır.
         try {
             $gateway->createPayment(new CreatePaymentData(
                 amount: 1.99,
@@ -316,8 +316,8 @@ describe('sonuç belirsizliği', function () {
     /*
      * `safeToRetry` ile `outcomeUncertain` farklı sorulardır. Kuveyt Türk'ün
      * sorgu servisi JSON gövdeyi `415` ile reddedince paket bunu
-     * "sağlayıcıya ulaşılamadı, sonuç belirsiz" diye raporluyordu; oysa
-     * banka isteği okumadan reddetmişti — hiçbir şey olmamıştı.
+     * "sağlayıcıya ulaşılamadı, sonuç belirsiz" diye raporluyordu. Oysa
+     * banka isteği okumadan reddetmişti. Hiçbir şey olmamıştı.
      */
     it('4xx yanıtını kesin sonuç sayar', function () {
         $e = GatewayHttpException::unexpectedStatus('kuveytturk', 'https://bank.test/api', 415);
@@ -335,7 +335,7 @@ describe('sonuç belirsizliği', function () {
     it('bağlantı kurulamadıysa sonuç kesindir', function () {
         $e = GatewayUnreachableException::connectionFailed('garanti', 'https://bank.test/api');
 
-        // İstek bankaya hiç ulaşmadı; tekrar denemek güvenli.
+        // İstek bankaya hiç ulaşmadı. Tekrar denemek güvenli.
         expect($e->outcomeUncertain)->toBeFalse()
             ->and($e->safeToRetry)->toBeTrue();
     });
@@ -343,7 +343,7 @@ describe('sonuç belirsizliği', function () {
     it('zaman aşımında sonuç belirsizdir', function () {
         $e = GatewayUnreachableException::timedOut('garanti', 'https://bank.test/api', 30);
 
-        // İstek işlenmiş olabilir: tekrar denemek çift çekim üretir.
+        // İstek işlenmiş olabilir. Tekrar denemek çift çekim üretir.
         expect($e->outcomeUncertain)->toBeTrue()
             ->and($e->safeToRetry)->toBeFalse();
     });

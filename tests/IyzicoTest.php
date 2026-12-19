@@ -19,7 +19,7 @@ const IYZICO_API_KEY = 'sandbox-api-key';
 /**
  * iyzico'nun imza şeması bu paketin geçmişinde doğrulanmamış hâlde
  * kalmıştı. Aşağıdaki beklentiler resmi dokümantasyondaki alan sıralarını
- * birebir yansıtır; algoritma değişirse testler kırılır.
+ * birebir yansıtır. Algoritma değişirse testler kırılır.
  *
  * @see https://docs.iyzico.com/en/advanced/response-signature-validation
  * @see https://docs.iyzico.com/en/getting-started/preliminaries/authentication/hmacsha256-auth
@@ -76,7 +76,7 @@ describe('IYZWSv2 kimlik doğrulama', function () {
             $body = $request->body();
             $randomKey = $request->header('x-iyzi-rnd')[0];
 
-            // Gönderilen gövde ile imzalanan gövde aynı olmalı; aksi hâlde
+            // Gönderilen gövde ile imzalanan gövde aynı olmalı. Aksi hâlde
             // iyzico imzayı reddeder.
             return $request->header('Authorization')[0]
                 === $client->authorizationHeader('/payment/auth', $body, $randomKey);
@@ -239,7 +239,7 @@ describe('iyzico ödeme akışı', function () {
 
         expect($response->success)->toBeTrue()
             ->and($response->paymentId)->toBe('12345')
-            // Base64 çözümü paket tarafında yapılır; tüketen uygulama uğraşmaz.
+            // Base64 çözümü paket tarafında yapılır. Tüketen uygulama uğraşmaz.
             ->and($response->htmlContent)->toBe('<html>3ds</html>')
             ->and($response->toHtmlForm())->toBe('<html>3ds</html>');
     });
@@ -352,7 +352,7 @@ describe('iyzico ödeme akışı', function () {
             ->and($result->errorMessage)->toBe('İade edilebilir tutar aşıldı');
     });
     /*
-     * iyzico'da `price` her zaman zorunludur — "tutarı boş bırak, tamamını
+     * iyzico'da `price` her zaman zorunludur. "tutarı boş bırak, tamamını
      * iade et" diye bir uç yoktur. Bu davranış sandbox'ta `5004 price
      * gönderilmesi zorunludur` hatasıyla ortaya çıktı.
      */

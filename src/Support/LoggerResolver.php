@@ -10,7 +10,7 @@ use Psr\Log\LoggerInterface;
 /**
  * Paket genelinde log kanalını çözümler.
  *
- * Loglama varsayılan olarak kapalıdır: ödeme istekleri kart verisi taşır ve
+ * Loglama varsayılan olarak kapalıdır. Ödeme istekleri kart verisi taşır ve
  * maskeleme uygulansa bile bu kayıtların nereye yazıldığı bilinçli bir tercih
  * olmalıdır.
  */

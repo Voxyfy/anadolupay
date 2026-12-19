@@ -10,7 +10,7 @@ namespace Voxyfy\AnadoluPay\Exceptions;
  * Bağlantı kuruldu ancak banka 2xx dışında bir durum kodu ya da
  * çözümlenemeyen bir gövde döndürdü.
  *
- * 5xx yanıtları genellikle bankanın geçici sorunudur; ancak istek bankaya
+ * 5xx yanıtları genellikle bankanın geçici sorunudur. Ancak istek bankaya
  * ulaştığı için ödeme işlemlerinde tekrar denemek güvenli değildir.
  * 4xx yanıtları isteğin kendisinde sorun olduğunu gösterir ve tekrar
  * denemek aynı sonucu verir.
@@ -29,7 +29,7 @@ class GatewayHttpException extends TransportException
     ): self {
         return new self(
             message: sprintf("'%s' bankası beklenmeyen bir HTTP yanıtı döndü (%d).", $bank, $status),
-            // İstek bankaya ulaştı; ödeme işlemlerinde tekrar denemek çift çekim riski taşır.
+            // İstek bankaya ulaştı. Ödeme işlemlerinde tekrar denemek çift çekim riski taşır.
             safeToRetry: false,
             context: $context + [
                 'bank' => $bank,
@@ -39,8 +39,8 @@ class GatewayHttpException extends TransportException
                 'reason' => 'unexpected_status',
             ],
             code: $status,
-            // 4xx: banka isteği işlemeden reddetti, sonuç kesin — hiçbir şey
-            // olmadı. 5xx: istek işlenmiş olabilir, sonuç belirsizdir.
+            // 4xx banka isteği işlemeden reddetti, sonuç kesin. Hiçbir şey
+            // olmadı. 5xx istek işlenmiş olabilir, sonuç belirsizdir.
             outcomeUncertain: $status >= 500,
         );
     }

@@ -13,7 +13,7 @@ use Voxyfy\AnadoluPay\DTO\BinResponse;
  * sağlar. Ödeme sayfasında taksit seçeneklerini kart girilirken
  * göstermek için kullanılır.
  *
- * Her sağlayıcı sunmaz; Garanti, iyzico, Param ve PayTR destekler.
+ * Her sağlayıcı sunmaz. Garanti, iyzico, Param ve PayTR destekler.
  */
 interface SupportsBinQuery
 {

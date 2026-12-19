@@ -9,10 +9,10 @@ use Throwable;
 /**
  * Ödeme Başarısız
  *
- * Akış bir istisnayla kesildiğinde tetiklenir: banka isteği reddetti,
+ * Akış bir istisnayla kesildiğinde tetiklenir. Banka isteği reddetti,
  * imza doğrulanamadı ya da bankaya ulaşılamadı.
  *
- * `exception` alanı ayrımı taşır — `TransportException` ise sonucun
+ * `exception` alanı ayrımı taşır. `TransportException` ise sonucun
  * belirsiz olduğunu, `PaymentFailedException` ise bankanın kesin olarak
  * reddettiğini gösterir.
  */

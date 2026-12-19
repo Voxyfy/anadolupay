@@ -18,30 +18,30 @@ use Voxyfy\AnadoluPay\Support\OrderNumber;
  */
 final readonly class CreatePaymentData
 {
-    /** 3D Secure: kimlik doğrulama sonrası ayrı bir provizyon isteği atılır. */
+    /** 3D Secure. Kimlik doğrulama sonrası ayrı bir provizyon isteği atılır. */
     public const MODEL_3D_SECURE = '3d';
 
-    /** 3D Pay: kimlik doğrulama ve provizyon tek adımda banka tarafında yapılır. */
+    /** 3D Pay. Kimlik doğrulama ve provizyon tek adımda banka tarafında yapılır. */
     public const MODEL_3D_PAY = '3d_pay';
 
-    /** 3D Host: kart bilgileri de dahil tüm form banka tarafında toplanır. */
+    /** 3D Host. Kart bilgileri de dahil tüm form banka tarafında toplanır. */
     public const MODEL_3D_HOST = '3d_host';
 
-    /** Non-secure: 3D doğrulaması olmadan doğrudan provizyon. */
+    /** Non-secure. 3D doğrulaması olmadan doğrudan provizyon. */
     public const MODEL_NON_SECURE = 'regular';
 
     /**
      * Satıcı sistemindeki sipariş referansı.
      *
      * Promote edilmiyor çünkü boş geçildiğinde yapılandırmadan üretilmesi
-     * gerekiyor; parametre sırası korunduğu için çağıranlar etkilenmez.
+     * gerekiyor. Parametre sırası korunduğu için çağıranlar etkilenmez.
      */
     public string $orderId;
 
     /**
      * @param  float|Money  $amount  Ödeme tutarı. Kuruş kaybı olmaması için
-     *                               `Money::fromMinorUnits(19990)` tercih edilir;
-     *                               float (199.90) geriye dönük uyumluluk için
+     *                               `Money::fromMinorUnits(19990)` tercih edilir.
+     *                               Float (199.90) geriye dönük uyumluluk için
      *                               kabul edilir ve iki ondalık haneye yuvarlanır.
      * @param  string  $currency  ISO para birimi kodu (örn: TRY, USD)
      * @param  string  $orderId  Satıcı sistemindeki benzersiz sipariş referansı.
@@ -57,7 +57,7 @@ final readonly class CreatePaymentData
      * @param  string|null  $ip  Müşterinin IP adresi (birçok banka zorunlu tutar)
      * @param  string  $lang  Banka ödeme sayfasının dili (tr/en)
      * @param  bool  $preAuthorization  Ön provizyon mu? true ise tutar bloke
-     *                                  edilir ama tahsil edilmez; tahsilat
+     *                                  edilir ama tahsil edilmez. Tahsilat
      *                                  `capture()` ile yapılır.
      */
     public function __construct(
@@ -105,7 +105,7 @@ final readonly class CreatePaymentData
     /**
      * Tutarı kuruş cinsinden taşıyan `Money` nesnesi olarak döndürür.
      *
-     * Driver'lar tutara her zaman buradan erişir; `$amount` alanına
+     * Driver'lar tutara her zaman buradan erişir. `$amount` alanına
      * doğrudan bakmazlar. Böylece float ile Money arasındaki fark
      * yalnızca tek bir yerde ele alınır.
      */
@@ -115,10 +115,10 @@ final readonly class CreatePaymentData
     }
 
     /**
-     * Kart bilgisini döndürür; `card` verilmemişse `customer['card']`
+     * Kart bilgisini döndürür. `card` verilmemişse `customer['card']`
      * dizisinden üretmeyi dener.
      *
-     * Bu geriye dönük uyumluluk içindir: paketin ilk sürümünde kart
+     * Bu geriye dönük uyumluluk içindir. Paketin ilk sürümünde kart
      * bilgisi `customer['card']` altında taşınıyordu.
      */
     public function card(): ?CardData
@@ -133,7 +133,7 @@ final readonly class CreatePaymentData
     }
 
     /**
-     * Taksit sayısını normalize eder; tek çekim için 1 döndürür.
+     * Taksit sayısını normalize eder. Tek çekim için 1 döndürür.
      */
     public function installments(): int
     {
@@ -141,7 +141,7 @@ final readonly class CreatePaymentData
     }
 
     /**
-     * Müşteri IP'sini döndürür; verilmemişse `customer['ip']`e düşer.
+     * Müşteri IP'sini döndürür. Verilmemişse `customer['ip']`e düşer.
      */
     public function clientIp(): string
     {

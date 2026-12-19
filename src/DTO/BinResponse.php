@@ -11,8 +11,8 @@ namespace Voxyfy\AnadoluPay\DTO;
  * ve tipini belirler. Ödeme sayfasında taksit seçeneklerini kart girildiği
  * anda göstermek için kullanılır.
  *
- * BIN sorgusu kart numarasının tamamını gerektirmez ve gerektirmemelidir:
- * yalnızca ilk hanelerini gönderin.
+ * BIN sorgusu kart numarasının tamamını gerektirmez ve gerektirmemelidir.
+ * Yalnızca ilk hanelerini gönderin.
  */
 final readonly class BinResponse
 {

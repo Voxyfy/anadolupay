@@ -9,13 +9,13 @@ use Voxyfy\AnadoluPay\Exceptions\PaymentFailedException;
 /**
  * Sipariş Numarası Üretici
  *
- * Sipariş numarası bankada **kalıcı** bir anahtardır: aynı numara ikinci
+ * Sipariş numarası bankada **kalıcı** bir anahtardır. Aynı numara ikinci
  * kez gönderildiğinde banka işlemi reddeder ve numara iade/sorgulamada da
  * kullanıldığı için sonradan değiştirilemez. Bu yüzden numara rastgele
- * üretilir; sayaç tutmak kalıcı depolama ve kilit gerektirir, çakışması da
+ * üretilir. Sayaç tutmak kalıcı depolama ve kilit gerektirir, çakışması da
  * sessizce olur.
  *
- * Karakter kümesi bilinçli olarak `A-Z0-9` ile sınırlıdır: bazı bankalar
+ * Karakter kümesi bilinçli olarak `A-Z0-9` ile sınırlıdır. Bazı bankalar
  * küçük harf ya da noktalama içeren sipariş numarasını reddeder, bir kısmı
  * da numarayı imzaya soktuğu için harf büyüklüğünü değiştirip hash'i bozar.
  */
@@ -27,7 +27,7 @@ final class OrderNumber
     /**
      * Ön ekte kabul edilen karakterler.
      *
-     * Tire ve alt çizgi okunabilirlik için serbest; bunun dışındaki
+     * Tire ve alt çizgi okunabilirlik için serbest. Bunun dışındaki
      * noktalama bankalarda güvenilir biçimde geçmiyor.
      */
     private const PREFIX_PATTERN = '/^[A-Za-z0-9_-]*$/';
@@ -36,7 +36,7 @@ final class OrderNumber
      * Rastgele bölümün en kısa uzunluğu.
      *
      * Bunun altında çakışma olasılığı gerçek trafikte ihmal edilebilir
-     * değildir: 4 karakterde ~1.7 milyon olasılık vardır ve doğum günü
+     * değildir. 4 karakterde ~1.7 milyon olasılık vardır ve doğum günü
      * paradoksu yüzünden birkaç bin siparişte çakışma beklenir hâle gelir.
      */
     private const MIN_LENGTH = 6;

@@ -10,12 +10,12 @@ use Voxyfy\AnadoluPay\Support\Bank\OrderStatus;
  *
  * `data/` altındaki dosyalar github.com/Voxyfy/anadolupay-data
  * deposunun kopyasıdır ve Node ile Go paketlerindeki aynı adlı
- * dosyalarla birebir aynıdır; bkz. `data/README.md`. Bu testler
+ * dosyalarla birebir aynıdır. Bkz. `data/README.md`. Bu testler
  * paketin yerel tablolarının o dosyalardan sapmasını engeller.
  *
  * Veri yükseltildiğinde dosyalar kopyalanır, bu testler kırılır ve
  * yerel tablolarla birlikte aşağıdaki sürüm sabiti de güncellenir.
- * Sabitin elle yükseltilmesi zorunlu: böylece veri değişikliği fark
+ * Sabitin elle yükseltilmesi zorunlu. Böylece veri değişikliği fark
  * edilmeden geçemez.
  */
 const DATA_VERSION = '1.0.0';
@@ -62,7 +62,7 @@ function sharedDictionaries(): array
 /**
  * Bu paketin uyguladığı sözlükler, paylaşılan verideki adlarıyla.
  *
- * PHP sayısal dizgi anahtarlarını tam sayıya çevirir; JSON tarafında
+ * PHP sayısal dizgi anahtarlarını tam sayıya çevirir. JSON tarafında
  * aynı anahtarlar dizgidir. Karşılaştırma yapılabilmesi için anahtarlar
  * dizgiye normalleştirilir.
  *
@@ -130,7 +130,7 @@ describe('paylaşılan veri: durum sözlükleri', function () {
     });
 
     /*
-     * Tüm sözlükler tek karşılaştırmada denetlenir: sapma olduğunda
+     * Tüm sözlükler tek karşılaştırmada denetlenir. Sapma olduğunda
      * çıktı hangi sağlayıcının hangi kodunun ayrıştığını doğrudan
      * gösterir.
      */

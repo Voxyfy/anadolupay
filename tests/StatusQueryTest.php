@@ -23,7 +23,7 @@ describe('yetenek sözleşmeleri', function () {
     });
 
     it('PayTR iptal desteklemez', function () {
-        // Sağlayıcı sınırı: PayTR void sunmaz, tek seçenek iadedir.
+        // Sağlayıcı sınırı. PayTR void sunmaz, tek seçenek iadedir.
         expect(BankTestConfig::make(PayTrGateway::class))
             ->toBeInstanceOf(SupportsStatusQuery::class)
             ->not->toBeInstanceOf(SupportsCancellation::class);
@@ -124,7 +124,7 @@ describe('Garanti durum sorgusu', function () {
         $status = BankTestConfig::make(GarantiGateway::class)->status('ORDER-1');
 
         expect($status->status)->toBe(StatusResponse::STATUS_PRE_AUTHORIZED)
-            // Ön provizyon "ödendi" değildir: tutar bloke, tahsil edilmemiş.
+            // Ön provizyon "ödendi" değildir. Tutar bloke, tahsil edilmemiş.
             ->and($status->isPaid())->toBeFalse()
             ->and($status->amount?->minorUnits)->toBe(19990)
             ->and($status->paymentId)->toBe('REF-1')
@@ -188,7 +188,7 @@ describe('Kuveyt Türk iptal', function () {
         });
     });
     /*
-     * Gerçek NestPay terminaline sorulduğunda ortaya çıktı: sorgu yanıtında
+     * Gerçek NestPay terminaline sorulduğunda ortaya çıktı. Sorgu yanıtında
      * `ORDERSTATUS` tek harflik bir durum kodu değil, birleşik bir alandır.
      * Driver bunu durum kodu sandığı için var olan sipariş `unknown`, var
      * olmayan sipariş de `found: true` görünüyordu.
@@ -209,14 +209,14 @@ describe('Kuveyt Türk iptal', function () {
         expect($status->found)->toBeTrue()
             ->and($status->status)->toBe(StatusResponse::STATUS_PAID)
             ->and($status->amount?->minorUnits)->toBe(19990)
-            // Tarih boşluk içeriyor; ayrıştırma bunu kesmemeli.
+            // Tarih boşluk içeriyor. Ayrıştırma bunu kesmemeli.
             ->and($status->transactionTime)->toBe('2026-08-09 19:12:07');
     });
 
     /*
-     * Akbank'ın kendi test mağazasında ortaya çıktı: sorgu yanıtı maskeli
+     * Akbank'ın kendi test mağazasında ortaya çıktı. Sorgu yanıtı maskeli
      * kartı `Extra.PAN` içinde döndürüyor. Driver bunun yerine yalnızca
-     * `MaskedPan`e bakıyor, üstelik `NUMCODE` boşsa diye koşula bağlıyordu;
+     * `MaskedPan`e bakıyor, üstelik `NUMCODE` boşsa diye koşula bağlıyordu.
      * `NUMCODE` her yanıtta dolu geldiği için alan on NestPay bankasında da
      * daima `null` kalıyordu.
      */
@@ -234,7 +234,7 @@ describe('Kuveyt Türk iptal', function () {
         $status = BankTestConfig::make(AssecoGateway::class)->status('ORDER-1');
 
         expect($status->found)->toBeTrue()
-            // Banka araya boşluk koyuyor; olduğu gibi aktarılır.
+            // Banka araya boşluk koyuyor. Olduğu gibi aktarılır.
             ->and($status->maskedCardNumber)->toBe('5571 13** **** 5575');
     });
 
@@ -260,7 +260,7 @@ describe('Kuveyt Türk iptal', function () {
 describe('Kuveyt Türk uç noktaları', function () {
     /*
      * BOA işlemleri ayrı uçlara gider. Taban adrese POST edilirse banka
-     * isteği işler ama `ResponseCode: AssemblyNotFound` döndürür —
+     * isteği işler ama `ResponseCode: AssemblyNotFound` döndürür.
      * "Call couldn't find the method in the orchestration assembly".
      * Gerçek test terminalinde bu şekilde ortaya çıktı.
      */

@@ -374,7 +374,7 @@ describe('Moka sorgular', function () {
             ->and($status->status)->toBe(StatusResponse::STATUS_PAID)
             ->and($status->amount?->minorUnits)->toBe(2010)
             ->and($status->refundedAmount?->minorUnits)->toBe(510)
-            // Moka TL der; paket ISO koduna çevirir.
+            // Moka TL der. Paket ISO koduna çevirir.
             ->and($status->amount?->currency)->toBe('TRY')
             ->and($status->maskedCardNumber)->toBe('554960******5523');
     });
@@ -443,10 +443,10 @@ describe('Moka sorgular', function () {
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/PaymentDealer/GetDealerPaymentTrxDetailList'));
     });
     /*
-     * Gerçek Moka test servisinde ortaya çıktı: servislerin çoğu istek
+     * Gerçek Moka test servisinde ortaya çıktı. Servislerin çoğu istek
      * gövdesini `PaymentDealerRequest` altında bekler ama BIN sorgusu
      * `BankCardInformationRequest` ister. Yanlış sarmalayıcıya
-     * `GetBankCardInformation.InvalidRequest` döner — yani BIN sorgusu
+     * `GetBankCardInformation.InvalidRequest` döner. Yani BIN sorgusu
      * hiç çalışmıyordu.
      */
     it('BIN sorgusunu BankCardInformationRequest sarmalayıcısıyla gönderir', function () {

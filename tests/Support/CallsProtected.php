@@ -9,7 +9,7 @@ use Closure;
 /**
  * Korumalı metotları test içinden çağırmak için yardımcı.
  *
- * Hash üretimi bilinçli olarak korumalıdır; ancak imza algoritmaları
+ * Hash üretimi bilinçli olarak korumalıdır. Ancak imza algoritmaları
  * bu paketin en kritik parçası olduğu için doğrudan test edilmeleri gerekir.
  */
 final class CallsProtected

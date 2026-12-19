@@ -197,7 +197,7 @@ it('sayısal para birimi kodunu alfabetik koda çevirir', function () {
 });
 
 it('XML özniteliklerini @ önekiyle yazar ve okur', function () {
-    // Param SOAP istekleri ad alanını öznitelik olarak taşır; encode ve
+    // Param SOAP istekleri ad alanını öznitelik olarak taşır. encode ve
     // decode simetrik olmazsa istek hiç oluşturulamaz.
     $xml = Xml::encode(['@xmlns' => 'https://turkpos.com.tr/', 'Siparis_ID' => 'ORDER-1'], 'TP_WMD_UCD', withDeclaration: false);
 
@@ -205,7 +205,7 @@ it('XML özniteliklerini @ önekiyle yazar ve okur', function () {
 });
 
 it('ad alanlı XML’i çözümler', function () {
-    // SOAP yanıtlarında gövdenin tamamı `soap:` ad alanındadır; atlanırsa
+    // SOAP yanıtlarında gövdenin tamamı `soap:` ad alanındadır. Atlanırsa
     // yanıt boş görünür.
     $decoded = Xml::decode(
         '<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">'
@@ -216,7 +216,7 @@ it('ad alanlı XML’i çözümler', function () {
 });
 
 it('NestPay preset’leri aynı driver’a ve doğrulanmış uçlara bağlanır', function (string $bank, string $host) {
-    // Bu üç banka için uç noktalar tahmin edilmedi; `/fim/est3Dgate` ve
+    // Bu üç banka için uç noktalar tahmin edilmedi. `/fim/est3Dgate` ve
     // `/fim/api` yollarının NestPay imzası döndürdüğü teyit edildi.
     $gateway = app(AnadoluPay::class)->driver($bank);
 

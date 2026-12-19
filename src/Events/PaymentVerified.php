@@ -10,7 +10,7 @@ use Voxyfy\AnadoluPay\DTO\VerificationResponse;
  * Ödeme Doğrulandı
  *
  * Banka dönüşü doğrulanıp (gerekiyorsa) provizyon tamamlandıktan sonra
- * tetiklenir. `success` false olabilir: bu, doğrulama akışının hatasız
+ * tetiklenir. `success` false olabilir. Bu, doğrulama akışının hatasız
  * tamamlandığı ancak ödemenin alınmadığı anlamına gelir.
  */
 final readonly class PaymentVerified

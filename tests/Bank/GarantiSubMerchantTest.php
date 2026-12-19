@@ -11,7 +11,7 @@ use Voxyfy\AnadoluPay\Tests\Support\BankTestConfig;
 
 /**
  * Bayi (alt üye işyeri) yapılandırmalı Garanti terminalleri her finansal
- * istekte bayi kodunu zorunlu tutar; gitmezse banka işlemi 0809 ile reddeder.
+ * istekte bayi kodunu zorunlu tutar. Gitmezse banka işlemi 0809 ile reddeder.
  * Bu testler alanın hangi akışlarda gövdeye girdiğini, imzayı bozmadığını ve
  * bayi olmayan terminallerde hiç görünmediğini kilitler.
  */
@@ -47,7 +47,7 @@ describe('Garanti bayi kodu', function () {
             BankTestConfig::order(paymentModel: CreatePaymentData::MODEL_NON_SECURE)
         );
 
-        // Banka dokümanı alanı Terminal düğümünde bekliyor; varsayılan yol bu.
+        // Banka dokümanı alanı Terminal düğümünde bekliyor. Varsayılan yol bu.
         Http::assertSent(function ($request) {
             $terminal = (string) preg_replace('/.*<Terminal>(.*)<\/Terminal>.*/s', '$1', $request->body());
 
@@ -85,7 +85,7 @@ describe('Garanti bayi kodu', function () {
         $fields = garanti('BAYI-42')->createPayment(BankTestConfig::order())->formFields;
 
         expect($fields['submerchantid'])->toBe('BAYI-42')
-            // Alan imzaya girmez: bayi kodu olan ve olmayan terminalin hash'i aynı.
+            // Alan imzaya girmez. Bayi kodu olan ve olmayan terminalin hash'i aynı.
             ->and($fields['secure3dhash'])
             ->toBe(garanti()->createPayment(BankTestConfig::order())->formFields['secure3dhash']);
     });
