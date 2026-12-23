@@ -25,14 +25,11 @@ use Voxyfy\AnadoluPay\Gateways\Provider\ToslaGateway;
 return [
 
     /*
-    |--------------------------------------------------------------------------
-    | Ödeme Geçidi Driver'ları
-    |--------------------------------------------------------------------------
-    |
-    | Konteynerden çözümlenen, kendi yapılandırmasını kendi okuyan driver'lar.
-    | Banka sanal POS'ları için aşağıdaki 'banks' bölümünü kullanın.
-    |
-    */
+     * Ödeme Geçidi Driver'ları
+     *
+     * Konteynerden çözümlenen, kendi yapılandırmasını kendi okuyan driver'lar.
+     * Banka sanal POS'ları için aşağıdaki 'banks' bölümünü kullanın.
+     */
 
     'drivers' => [
 
@@ -44,41 +41,35 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Sahte Geçit
-    |--------------------------------------------------------------------------
-    |
-    | `fake` driver'ı hiçbir ağ isteği yapmaz ve varsayılan olarak her
-    | işlemi başarılı sayar; testlerin rastgele kırılmaması için
-    | öngörülebilir olması gerekir.
-    |
-    | Hata yollarını denemek isterseniz oranı düşürün (0 = her zaman
-    | başarısız).
-    |
-    */
+     * Sahte Geçit
+     *
+     * `fake` driver'ı hiçbir ağ isteği yapmaz ve varsayılan olarak her
+     * işlemi başarılı sayar. Testlerin rastgele kırılmaması için
+     * öngörülebilir olması gerekir.
+     *
+     * Hata yollarını denemek isterseniz oranı düşürün (0 = her zaman
+     * başarısız).
+     */
 
     'fake' => [
         'success_rate' => env('ANADOLUPAY_FAKE_SUCCESS_RATE', 100),
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Sipariş Numarası
-    |--------------------------------------------------------------------------
-    |
-    | `CreatePaymentData`'ya sipariş numarası boş geçilirse burada tanımlanan
-    | ön ek ve uzunlukla otomatik üretilir; ön ek ANADOLUPAY_ORDER_PREFIX=ODM-
-    | ise sonuç ODM-4KX9AB2Q7T biçiminde olur.
-    |
-    | Ön eki kısa tutun. PosNet (Yapı Kredi, Albaraka) ve Paycell sipariş
-    | numarasını 20 karaktere sığdırır; ön ek bu bütçeden düşer ve taşarsa
-    | driver sessizce kesmek yerine hata verir.
-    |
-    | Paycell'in ayrı bir davranışı var: referans numarasını üretirken
-    | rakam dışındaki her karakteri atar. Yani ön ek Paycell'de hiç
-    | görünmez, benzersizlik tamamen rastgele bölümdedir.
-    |
-    */
+     * Sipariş Numarası
+     *
+     * `CreatePaymentData`'ya sipariş numarası boş geçilirse burada tanımlanan
+     * ön ek ve uzunlukla otomatik üretilir. Ön ek ANADOLUPAY_ORDER_PREFIX=ODM-
+     * ise sonuç ODM-4KX9AB2Q7T biçiminde olur.
+     *
+     * Ön eki kısa tutun. PosNet (Yapı Kredi, Albaraka) ve Paycell sipariş
+     * numarasını 20 karaktere sığdırır. Ön ek bu bütçeden düşer ve taşarsa
+     * driver sessizce kesmek yerine hata verir.
+     *
+     * Paycell referans numarasını üretirken rakam dışındaki her karakteri
+     * atar. Ön ek Paycell'de hiç görünmez ve benzersizlik tamamen rastgele
+     * bölümdedir.
+     */
 
     'order' => [
         'prefix' => env('ANADOLUPAY_ORDER_PREFIX', ''),
@@ -86,19 +77,16 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Loglama
-    |--------------------------------------------------------------------------
-    |
-    | Açıldığında her banka isteği ve yanıtı, kart numarası ve CVV
-    | maskelenerek kaydedilir. Banka yalnızca bir hata kodu döndüğü için
-    | entegrasyon sorunlarını ayıklamanın pratikte tek yolu budur.
-    |
-    | Varsayılan olarak kapalıdır: maskeleme uygulansa bile bu kayıtların
-    | nereye yazıldığı bilinçli bir tercih olmalıdır. Kalıcı log tutan bir
-    | kanal seçiyorsanız erişimini kısıtlayın ve saklama süresi tanımlayın.
-    |
-    */
+     * Loglama
+     *
+     * Açıldığında her banka isteği ve yanıtı, kart numarası ve CVV
+     * maskelenerek kaydedilir. Banka yalnızca bir hata kodu döndüğü için
+     * entegrasyon sorunlarını ayıklamanın pratikte tek yolu budur.
+     *
+     * Varsayılan olarak kapalıdır. Maskeleme uygulansa bile bu kayıtların
+     * nereye yazıldığı bilinçli bir tercih olmalıdır. Kalıcı log tutan bir
+     * kanal seçiyorsanız erişimini kısıtlayın ve saklama süresi tanımlayın.
+     */
 
     'logging' => [
         'enabled' => env('ANADOLUPAY_LOGGING', false),
@@ -107,48 +95,39 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Event'ler
-    |--------------------------------------------------------------------------
-    |
-    | PaymentInitiated, PaymentVerified, PaymentFailed ve RefundIssued
-    | event'leri yayınlanır. Kart verisi taşımazlar.
-    |
-    */
+     * Event'ler
+     *
+     * PaymentInitiated, PaymentVerified, PaymentFailed ve RefundIssued
+     * event'leri yayınlanır. Kart verisi taşımazlar.
+     */
 
     'events' => [
         'enabled' => env('ANADOLUPAY_EVENTS', true),
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Webhook
-    |--------------------------------------------------------------------------
-    |
-    | /anadolupay/webhook/{driver} rotasına uygulanan middleware listesi.
-    | Rota kimlik doğrulaması gerektirmez; imzasız sürücülerde her istek
-    | bankaya bir sorgu tetiklediği için hız sınırı varsayılan olarak açıktır.
-    |
-    */
+     * Webhook
+     *
+     * /anadolupay/webhook/{driver} rotasına uygulanan middleware listesi.
+     * Rota kimlik doğrulaması gerektirmez. İmzasız sürücülerde her istek
+     * bankaya bir sorgu tetiklediği için hız sınırı varsayılan olarak açıktır.
+     */
 
     'webhook' => [
         'middleware' => ['throttle:60,1'],
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Yeniden Deneme
-    |--------------------------------------------------------------------------
-    |
-    | Retry YALNIZCA bankaya ulaşılamayan durumlarda (bağlantı kurulamadı,
-    | DNS çözülemedi) yapılır. Zaman aşımı ve HTTP hataları tekrar
-    | DENENMEZ: bu durumlarda istek bankaya ulaşmış ve işlenmiş olabilir,
-    | körlemesine tekrar denemek çift çekim üretir.
-    |
-    | Varsayılan 0'dır. Açmadan önce sipariş durumunu kendi tarafınızda
-    | takip ettiğinizden emin olun.
-    |
-    */
+     * Yeniden Deneme
+     *
+     * Retry YALNIZCA bankaya ulaşılamayan durumlarda (bağlantı kurulamadı,
+     * DNS çözülemedi) yapılır. Zaman aşımı ve HTTP hataları tekrar
+     * DENENMEZ. Bu durumlarda istek bankaya ulaşmış ve işlenmiş olabilir,
+     * körlemesine tekrar denemek çift çekim üretir.
+     *
+     * Varsayılan 0'dır. Açmadan önce sipariş durumunu kendi tarafınızda
+     * takip ettiğinizden emin olun.
+     */
 
     'retry' => [
         'times' => env('ANADOLUPAY_RETRY_TIMES', 0),
@@ -156,36 +135,30 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | İstek zaman aşımı (saniye)
-    |--------------------------------------------------------------------------
-    |
-    | Banka test terminalleri canlıdan belirgin biçimde yavaş olabiliyor;
-    | 3D provizyonu 30 saniyeyi aşabilir. Her banka preset'i kendi
-    | `timeout` değerini tanımlayarak bunu geçersiz kılabilir.
-    |
-    | Zaman aşımı hiçbir zaman tekrar denenmez: istek bankaya ulaşmış ve
-    | işlenmiş olabilir, tekrar denemek çift çekim üretir. Böyle bir durumda
-    | sonucu durum sorgusuyla netleştirin.
-    |
-    */
+     * İstek zaman aşımı (saniye)
+     *
+     * Banka test terminalleri canlıdan belirgin biçimde yavaş olabiliyor.
+     * 3D provizyonu 30 saniyeyi aşabilir. Her banka preset'i kendi
+     * `timeout` değerini tanımlayarak bunu geçersiz kılabilir.
+     *
+     * Zaman aşımı hiçbir zaman tekrar denenmez. İstek bankaya ulaşmış ve
+     * işlenmiş olabilir, tekrar denemek çift çekim üretir. Böyle bir durumda
+     * sonucu durum sorgusuyla netleştirin.
+     */
 
     'timeout' => env('ANADOLUPAY_TIMEOUT', 30),
 
     /*
-    |--------------------------------------------------------------------------
-    | Mükerrer Ödeme Koruması
-    |--------------------------------------------------------------------------
-    |
-    | Aynı sipariş numarası için kısa bir pencere içinde ikinci bir ödeme
-    | başlatılmasını engeller; asıl hedef çift tıklamayı yakalamaktır.
-    |
-    | Pencere bilinçli olarak kısadır: ödeme gerçekten başarısız olduğunda
-    | müşterinin aynı sipariş numarasıyla tekrar denemesi meşrudur.
-    |
-    | Atomik kilit için `array` dışında bir cache sürücüsü gerekir.
-    |
-    */
+     * Mükerrer Ödeme Koruması
+     *
+     * Aynı sipariş numarası için kısa bir pencere içinde ikinci bir ödeme
+     * başlatılmasını engeller. Asıl hedef çift tıklamayı yakalamaktır.
+     *
+     * Pencere bilinçli olarak kısadır. Ödeme gerçekten başarısız olduğunda
+     * kullanıcının aynı sipariş numarasıyla tekrar denemesi meşrudur.
+     *
+     * Atomik kilit için `array` dışında bir cache sürücüsü gerekir.
+     */
 
     'idempotency' => [
         'enabled' => env('ANADOLUPAY_IDEMPOTENCY', false),
@@ -196,32 +169,25 @@ return [
     ],
 
     /*
-    |--------------------------------------------------------------------------
-    | Banka Sanal POS Preset'leri
-    |--------------------------------------------------------------------------
-    |
-    | Her anahtar `AnadoluPay::driver('<anahtar>')` ile çözümlenir. Yalnızca
-    | kullandığınız bankaların kimlik bilgilerini doldurmanız yeterlidir;
-    | boş bırakılan preset'ler yalnızca çağrıldıklarında hata verir.
-    |
-    | Alanların bankalara göre karşılıkları:
-    |   merchant_id  => ClientId / MerchantId / ShopCode / merchantSafeId
-    |   terminal_id  => TerminalId / TerminalNo / terminalSafeId
-    |   username     => API kullanıcı adı (Name / UserCode / ProvUserID)
-    |   password     => API şifresi
-    |   secret_key   => 3D anahtarı (store key / hash key / GUID)
-    |
-    | Test uç noktaları için README'deki "Test ortamı" bölümüne bakın.
-    |
-    */
+     * Banka Sanal POS Preset'leri
+     *
+     * Her anahtar `AnadoluPay::driver('<anahtar>')` ile çözümlenir. Yalnızca
+     * kullandığınız bankaların kimlik bilgilerini doldurmanız yeterlidir.
+     * Boş bırakılan preset'ler yalnızca çağrıldıklarında hata verir.
+     *
+     * Alanların bankalara göre karşılıkları şöyledir.
+     *   merchant_id  => ClientId / MerchantId / ShopCode / merchantSafeId
+     *   terminal_id  => TerminalId / TerminalNo / terminalSafeId
+     *   username     => API kullanıcı adı (Name / UserCode / ProvUserID)
+     *   password     => API şifresi
+     *   secret_key   => 3D anahtarı (store key / hash key / GUID)
+     *
+     * Test uç noktaları için README'deki "Test ortamı" bölümüne bakın.
+     */
 
     'banks' => [
 
-        /*
-        |----------------------------------------------------------------------
-        | Asseco / Payten (NestPay) altyapısını kullanan bankalar
-        |----------------------------------------------------------------------
-        */
+        // Asseco / Payten (NestPay) altyapısını kullanan bankalar.
 
         'akbank' => [
             'gateway' => AssecoGateway::class,
@@ -233,7 +199,7 @@ return [
             'endpoints' => [
                 'payment_api' => env('AKBANK_PAYMENT_API', 'https://www.sanalakpos.com/fim/api'),
                 'gateway_3d' => env('AKBANK_GATEWAY_3D', 'https://www.sanalakpos.com/fim/est3Dgate'),
-                // Varsayılan yok: dolaşımdaki `sanalpos.sanalakpos.com.tr`
+                // Varsayılan yok. Dolaşımdaki `sanalpos.sanalakpos.com.tr`
                 // adresi DNS'te çözülmüyor. 3D Host kullanacaksanız
                 // bankanın verdiği adresi env ile geçin.
                 'gateway_3d_host' => env('AKBANK_GATEWAY_3D_HOST'),
@@ -260,7 +226,7 @@ return [
             'password' => env('ZIRAAT_PASSWORD'),
             'secret_key' => env('ZIRAAT_SECRET_KEY'),
             'test_mode' => env('ZIRAAT_TEST_MODE', false),
-            // Ziraat'in stage terminali yavaş; basit bir sorgu bile ~8 sn sürüyor.
+            // Ziraat'in stage terminali yavaş, basit bir sorgu bile ~8 sn sürüyor.
             'timeout' => env('ZIRAAT_TIMEOUT'),
             'endpoints' => [
                 'payment_api' => env('ZIRAAT_PAYMENT_API', 'https://sanalpos2.ziraatbank.com.tr/fim/api'),
@@ -360,11 +326,7 @@ return [
             ],
         ],
 
-        /*
-        |----------------------------------------------------------------------
-        | Kendi altyapısını kullanan bankalar
-        |----------------------------------------------------------------------
-        */
+        // Kendi altyapısını kullanan bankalar.
 
         'garanti' => [
             'gateway' => GarantiGateway::class,
@@ -378,10 +340,10 @@ return [
             'extra' => [
                 'refund_username' => env('GARANTI_REFUND_USERNAME'),
                 // Bayi (alt üye işyeri) yapılandırmalı terminallerde banka
-                // verdiği bayi kodunu her istekte zorunlu tutar; boş
+                // verdiği bayi kodunu her istekte zorunlu tutar. Boş
                 // bırakıldığında istek bu alanı hiç içermez.
                 'sub_merchant_id' => env('GARANTI_SUB_MERCHANT_ID'),
-                // Banka dokümanı alanı Terminal düğümü içinde tanımlıyor; yol
+                // Banka dokümanı alanı Terminal düğümü içinde tanımlıyor. Yol
                 // yine de yapılandırılabilir bırakıldı.
                 'sub_merchant_id_path' => env('GARANTI_SUB_MERCHANT_ID_PATH', 'Terminal.SubMerchantID'),
             ],
@@ -530,11 +492,7 @@ return [
             ],
         ],
 
-        /*
-        |----------------------------------------------------------------------
-        | Ödeme kuruluşları
-        |----------------------------------------------------------------------
-        */
+        // Ödeme kuruluşları.
 
         'akbank-pos' => [
             'gateway' => AkbankPosGateway::class,
@@ -552,7 +510,7 @@ return [
         'paytr' => [
             'gateway' => PayTrGateway::class,
             'merchant_id' => env('PAYTR_MERCHANT_ID'),
-            // PayTR terminolojisi: secret_key => merchant key, password => merchant salt
+            // PayTR karşılıkları. secret_key merchant key, password merchant salt olur.
             'secret_key' => env('PAYTR_MERCHANT_KEY'),
             'password' => env('PAYTR_MERCHANT_SALT'),
             'test_mode' => env('PAYTR_TEST_MODE', false),
@@ -590,9 +548,9 @@ return [
 
         'paycell' => [
             'gateway' => PaycellGateway::class,
-            // Paycell terminolojisi: merchant_id => merchantCode,
-            // username => applicationName, password => applicationPwd,
-            // secret_key => secureCode.
+            // Paycell karşılıkları. merchant_id merchantCode,
+            // username applicationName, password applicationPwd,
+            // secret_key secureCode olur.
             'merchant_id' => env('PAYCELL_MERCHANT_CODE'),
             'username' => env('PAYCELL_APPLICATION_NAME'),
             'password' => env('PAYCELL_APPLICATION_PWD'),
@@ -617,8 +575,8 @@ return [
 
         'paratika' => [
             'gateway' => ParatikaGateway::class,
-            // Paratika terminolojisi: merchant_id => MERCHANT,
-            // username => Merchant Api User e-postası, password => şifresi.
+            // Paratika karşılıkları. merchant_id MERCHANT,
+            // username Merchant Api User e-postası, password şifresi olur.
             // secret_key yalnızca 3D dönüş imzasını doğrulamak için kullanılır.
             'merchant_id' => env('PARATIKA_MERCHANT'),
             'username' => env('PARATIKA_MERCHANT_USER'),
@@ -626,11 +584,11 @@ return [
             'secret_key' => env('PARATIKA_SECRET_KEY'),
             'test_mode' => env('PARATIKA_TEST_MODE', false),
             'endpoints' => [
-                // Test ortamı: https://entegrasyon.paratika.com.tr
+                // Test ortamı adresi https://entegrasyon.paratika.com.tr olarak geçilir.
                 'payment_api' => env('PARATIKA_PAYMENT_API', 'https://vpos.paratika.com.tr/paratika/api/v2'),
-                // 3D Pay: doğrulama ve satış tek adımda.
+                // 3D Pay modelinde doğrulama ve satış tek adımda yapılır.
                 'gateway_3d' => env('PARATIKA_GATEWAY_3D', 'https://vpos.paratika.com.tr/paratika/api/v2/post/sale3d'),
-                // Klasik 3D: yalnızca kimlik doğrulama, satış dönüşte yapılır.
+                // Klasik 3D modelinde yalnızca kimlik doğrulama yapılır, satış dönüşte tamamlanır.
                 'gateway_3d_auth' => env('PARATIKA_GATEWAY_3D_AUTH', 'https://vpos.paratika.com.tr/paratika/api/v2/post/auth3d'),
                 // Ortak ödeme sayfası.
                 'gateway_3d_host' => env('PARATIKA_GATEWAY_3D_HOST', 'https://vpos.paratika.com.tr/payment'),
@@ -639,30 +597,30 @@ return [
 
         'moka' => [
             'gateway' => MokaGateway::class,
-            // Moka terminolojisi: merchant_id => DealerCode.
-            // CheckKey bu üç değerden türetilir; ayrı bir gizli anahtar yoktur.
+            // Moka karşılıkları. merchant_id DealerCode olur.
+            // CheckKey bu üç değerden türetilir. Ayrı bir gizli anahtar yoktur.
             'merchant_id' => env('MOKA_DEALER_CODE'),
             'username' => env('MOKA_USERNAME'),
             'password' => env('MOKA_PASSWORD'),
             'test_mode' => env('MOKA_TEST_MODE', false),
             'extra' => [
-                // Havuz ödemesi: para çekilir ama onaylanana kadar bekletilir.
+                // Havuz ödemesinde para çekilir ama onaylanana kadar bekletilir.
                 'pool_payment' => env('MOKA_POOL_PAYMENT', false),
                 // 3D sonucu IFrame içine dönecekse 1 yapın.
                 'redirect_type' => env('MOKA_REDIRECT_TYPE', 0),
                 'software' => env('MOKA_SOFTWARE', 'anadolupay'),
             ],
             'endpoints' => [
-                // Test: https://service.refmokaunited.com
+                // Test adresi https://service.refmokaunited.com olarak geçilir.
                 'payment_api' => env('MOKA_PAYMENT_API', 'https://service.mokaunited.com'),
             ],
         ],
 
         'craftgate' => [
             'gateway' => CraftgateGateway::class,
-            // Craftgate terminolojisi: username => API Key,
-            // secret_key => Secret Key, password => 3D Secure Callback Key.
-            // Son ikisi farklı anahtarlardır: ilki API isteklerini,
+            // Craftgate karşılıkları. username API Key,
+            // secret_key Secret Key, password 3D Secure Callback Key olur.
+            // Son ikisi farklı anahtarlardır. İlki API isteklerini,
             // ikincisi 3D dönüşünü imzalar.
             'username' => env('CRAFTGATE_API_KEY'),
             'secret_key' => env('CRAFTGATE_SECRET_KEY'),
@@ -675,24 +633,24 @@ return [
                 'payment_group' => env('CRAFTGATE_PAYMENT_GROUP', 'PRODUCT'),
             ],
             'endpoints' => [
-                // Sandbox: https://sandbox-api.craftgate.io
+                // Sandbox adresi https://sandbox-api.craftgate.io olarak geçilir.
                 'payment_api' => env('CRAFTGATE_PAYMENT_API', 'https://api.craftgate.io'),
             ],
         ],
 
         'tami' => [
             'gateway' => TamiGateway::class,
-            // Tami terminolojisi: merchant_id => merchantNumber,
-            // terminal_id => terminalNumber, secret_key => PG-Auth-Token
-            // hesabında kullanılan secretKey. username/password ise
-            // securityHash imzası için JWK kid/k çiftidir (ayrı bir anahtar).
+            // Tami karşılıkları. merchant_id merchantNumber,
+            // terminal_id terminalNumber, secret_key PG-Auth-Token
+            // hesabında kullanılan secretKey olur. username ve password ise
+            // securityHash imzası için JWK kid ve k çiftidir (ayrı bir anahtar).
             'merchant_id' => env('TAMI_MERCHANT_NUMBER'),
             'terminal_id' => env('TAMI_TERMINAL_NUMBER'),
             'secret_key' => env('TAMI_SECRET_KEY'),
             'username' => env('TAMI_JWK_KID'),
             'password' => env('TAMI_JWK_K'),
             // 3D dönüş imzasının (hashedData) formülü Tami tarafından resmen
-            // doğrulanmadı (bkz. TamiGateway docblock'u); sandbox'ta yanlış
+            // doğrulanmadı (bkz. TamiGateway docblock'u). Sandbox'ta yanlış
             // pozitif almamak için kapatılabilir.
             'verify_hash' => env('TAMI_VERIFY_HASH', true),
             'test_mode' => env('TAMI_TEST_MODE', false),
@@ -700,7 +658,7 @@ return [
                 'payment_group' => env('TAMI_PAYMENT_GROUP', 'PRODUCT'),
             ],
             'endpoints' => [
-                // Test: https://sandbox-paymentapi.tami.com.tr
+                // Test adresi https://sandbox-paymentapi.tami.com.tr olarak geçilir.
                 'payment_api' => env('TAMI_PAYMENT_API', 'https://paymentapi.tami.com.tr'),
             ],
         ],
@@ -724,11 +682,11 @@ return [
     'iyzico' => [
         'api_key' => env('IYZICO_API_KEY'),
         'secret_key' => env('IYZICO_SECRET_KEY'),
-        // Test ortamı için sandbox URL; canlı kullanımda prod host'u kullanın.
+        // Test ortamı için sandbox URL kullanılır. Canlı kullanımda prod host'u kullanın.
         'base_url' => env('IYZICO_BASE_URL', 'https://sandbox-api.iyzipay.com'),
         'callback_url' => env('IYZICO_CALLBACK_URL'),
         // Yanıt, callback ve webhook imzalarının doğrulanması.
-        // Kapatmayın: kapalıyken sahte callback'lere açık olursunuz.
+        // Kapatmayın. Kapalıyken sahte callback'lere açık olursunuz.
         'validate_signature' => env('IYZICO_VALIDATE_SIGNATURE', true),
         // Webhook imzasını taşıyan başlık (iyzico V3 imza şeması).
         'webhook_signature_header' => env('IYZICO_WEBHOOK_SIGNATURE_HEADER', 'x-iyz-signature-v3'),
